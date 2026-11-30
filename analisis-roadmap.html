@@ -1,0 +1,357 @@
+<title>Análisis del roadmap R1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<style>
+/* Layout: columna de lectura a la izquierda; las piezas gráficas (tira de fases, matriz de riesgos) se abren al ancho completo. Los rombos de hito toman el lenguaje de los pictogramas de peligro. */
+:root{
+  --paper:#F2F4F7; --card:#FFFFFF; --ink:#172235; --muted:#566275; --rule:#D3D9E1;
+  --hazard:#C8202B; --hazard-soft:#F7DEDF; --caution:#C99400; --caution-soft:#F6EBC8;
+  --ok:#1D7262; --ok-soft:#D7ECE6;
+  --display:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body:"Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0F151D; --card:#17202B; --ink:#E5EAF1; --muted:#97A3B4; --rule:#2B3644;
+  --hazard:#FF5D61; --hazard-soft:#3A1C20; --caution:#EDC04A; --caution-soft:#372F17;
+  --ok:#52C2A8; --ok-soft:#15302A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0F151D; --card:#17202B; --ink:#E5EAF1; --muted:#97A3B4; --rule:#2B3644;
+  --hazard:#FF5D61; --hazard-soft:#3A1C20; --caution:#EDC04A; --caution-soft:#372F17;
+  --ok:#52C2A8; --ok-soft:#15302A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;
+  font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding-block:56px 96px;
+  padding-left:max(20px, env(safe-area-inset-left,0px));padding-right:max(20px, env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:88px}
+.prose{max-width:66ch}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.08}
+h1{font-size:clamp(2.3rem,5.6vw,4.1rem);font-weight:850;font-variation-settings:"wdth" 118;letter-spacing:-.015em}
+h2{font-size:clamp(1.6rem,3vw,2.15rem);font-weight:800;font-variation-settings:"wdth" 112;letter-spacing:-.01em}
+h3{font-size:1.15rem;font-weight:700;font-variation-settings:"wdth" 104}
+p{margin:0}
+.lede{font-size:1.2rem;color:var(--muted);max-width:60ch;margin-top:20px}
+.meta{color:var(--muted);font-size:.92rem;margin-bottom:22px}
+section{display:flex;flex-direction:column;gap:24px}
+.sub{color:var(--muted);max-width:62ch}
+a{color:inherit}
+
+/* Tira de fases: ancho proporcional al esfuerzo del documento */
+.strip-box{overflow-x:auto;margin-top:44px;padding-bottom:6px}
+.strip{display:flex;min-width:760px;gap:4px}
+.ph{position:relative;background:var(--card);border-top:3px solid var(--ink);padding:14px 12px 16px;min-width:0}
+.ph b{display:block;font-family:var(--display);font-variation-settings:"wdth" 110;font-weight:800;font-size:1.05rem}
+.ph span{display:block;font-size:.82rem;color:var(--muted);line-height:1.35;margin-top:4px}
+.ph .h{position:absolute;right:-11px;top:-12px;width:20px;height:20px;transform:rotate(45deg);
+  background:var(--paper);border:2.5px solid var(--ink);z-index:2}
+.ph.crit{border-top-color:var(--hazard)}
+.ph.crit .h{background:var(--hazard);border-color:var(--hazard)}
+.ph.crit b{color:var(--hazard)}
+.ph.opt{border-top-style:dashed;border-top-color:var(--muted)}
+.strip-note{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.85rem;color:var(--muted);margin-top:12px}
+.key{display:inline-flex;align-items:center;gap:8px}
+.key i{width:11px;height:11px;transform:rotate(45deg);display:inline-block;border:2px solid var(--ink)}
+.key i.r{background:var(--hazard);border-color:var(--hazard)}
+
+/* Fortalezas */
+.goods{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px;background:var(--rule);border:2px solid var(--rule)}
+.good{background:var(--card);padding:20px 22px;display:flex;flex-direction:column;gap:6px}
+.good h3{color:var(--ok)}
+.good p{color:var(--muted);font-size:.95rem}
+
+/* Hallazgos */
+.finding{display:grid;grid-template-columns:56px 1fr;gap:4px 22px;padding-top:30px;border-top:1px solid var(--rule)}
+.finding:first-of-type{border-top:none;padding-top:0}
+.fn{font-family:var(--display);font-weight:850;font-variation-settings:"wdth" 125;font-size:2rem;line-height:1;color:var(--muted)}
+.fbody{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:70ch}
+.fbody h3{font-size:1.35rem}
+.sev{display:inline-block;font-size:.8rem;font-weight:650;padding:2px 10px;border-radius:3px;margin-right:8px;vertical-align:2px}
+.sev.hi{background:var(--hazard-soft);color:var(--hazard)}
+.sev.md{background:var(--caution-soft);color:var(--caution)}
+.fix{background:var(--card);border-left:4px solid var(--ok);padding:14px 18px;font-size:.96rem}
+.fix strong{color:var(--ok)}
+.quote{color:var(--muted);font-size:.95rem}
+
+/* Tabla de criterios */
+.tbl-box{overflow-x:auto;background:var(--card);border:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.93rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;font-size:.85rem;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+td.hk{font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 110;white-space:nowrap}
+tr.crit td.hk{color:var(--hazard)}
+
+/* Matriz de riesgos */
+.matrix-box{overflow-x:auto}
+.matrix{display:grid;grid-template-columns:76px repeat(3,minmax(200px,1fr));grid-template-rows:auto repeat(3,auto);gap:3px;min-width:700px}
+.ax{font-size:.82rem;color:var(--muted);display:flex;align-items:center;padding:8px}
+.ax.top{justify-content:flex-start;font-weight:650}
+.ax.side{font-weight:650}
+.cell{background:var(--card);padding:12px;display:flex;flex-direction:column;gap:6px;min-height:92px}
+.cell.z3{background:var(--hazard-soft)}
+.cell.z2{background:var(--caution-soft)}
+.chip{font-size:.84rem;line-height:1.3;padding:6px 9px;background:var(--card);border:1px solid var(--rule);border-radius:3px}
+.cell.z3 .chip,.cell.z2 .chip{border-color:transparent}
+.chip.new{border:1.5px dashed var(--ink);background:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:.85rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.sw.d{border:1.5px dashed var(--ink);background:transparent}
+
+/* Horas */
+.hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:28px;align-items:end}
+.bar-row{display:flex;flex-direction:column;gap:8px}
+.bar{height:34px;background:var(--rule);position:relative;border-radius:2px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:2px}
+.scale{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.num{font-family:var(--display);font-weight:850;font-variation-settings:"wdth" 120;font-size:2.2rem;line-height:1;font-variant-numeric:tabular-nums}
+
+/* Decisiones */
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px}
+.dgroup{display:flex;flex-direction:column;gap:10px}
+.dgroup h3{padding-bottom:8px;border-bottom:3px solid var(--ink)}
+.dgroup.g1 h3{border-color:var(--hazard)}
+.dgroup.g2 h3{border-color:var(--caution)}
+.dgroup ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.dgroup p{font-size:.9rem;color:var(--muted)}
+
+.close{background:var(--ink);color:var(--paper);padding:34px clamp(20px,4vw,44px);display:flex;flex-direction:column;gap:16px}
+.close ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;max-width:70ch}
+.close h2{color:var(--paper)}
+
+@media (max-width:560px){
+  .wrap{gap:64px;padding-block:36px 64px}
+  .finding{grid-template-columns:1fr}
+  .fn{font-size:1.5rem}
+}
+:focus-visible{outline:3px solid var(--hazard);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <p class="meta">Análisis de “Roadmap Humanoide R1 – CUDAR”, versión del 29 de noviembre de 2026</p>
+  <h1>Un plan sólido con casi todo el riesgo apoyado en un solo hito</h1>
+  <p class="lede">El roadmap tiene objetivo claro, alcance por niveles, simulación primero y un protocolo de seguridad serio. Lo que le falta es medir cuándo se pasa cada hito, probar antes la teleoperación del R1 y pensar el día del evento como un riesgo propio.</p>
+
+  <div class="strip-box" role="img" aria-label="Fases F0 a F7 con ancho proporcional al esfuerzo; el hito H2 de teleoperación en el robot real es el camino crítico">
+    <div class="strip">
+      <div class="ph" style="flex:1"><b>F0</b><span>Relevamiento</span><i class="h"></i></div>
+      <div class="ph" style="flex:2"><b>F1</b><span>Simulación base</span><i class="h"></i></div>
+      <div class="ph crit" style="flex:3"><b>F2 · H2</b><span>Teleoperación en el robot real. Camino crítico</span><i class="h"></i></div>
+      <div class="ph" style="flex:2"><b>F3</b><span>Teleoperación aumentada</span><i class="h"></i></div>
+      <div class="ph opt" style="flex:1"><b>F4</b><span>Háptica, “si llegamos”</span><i class="h"></i></div>
+      <div class="ph" style="flex:3"><b>F5</b><span>Autonomía y voz</span><i class="h"></i></div>
+      <div class="ph" style="flex:2"><b>F6</b><span>Integración y guion</span><i class="h"></i></div>
+      <div class="ph" style="flex:2"><b>F7</b><span>Validación y evento</span><i class="h"></i></div>
+    </div>
+  </div>
+  <div class="strip-note">
+    <span>Ancho de cada fase según el esfuerzo del documento: corto, medio o largo.</span>
+    <span class="key"><i></i>Hito con criterio de salida</span>
+    <span class="key"><i class="r"></i>Cuello de botella</span>
+  </div>
+</header>
+
+<section>
+  <h2>Lo que ya está bien resuelto</h2>
+  <div class="goods">
+    <div class="good"><h3>Simulación con la misma interfaz</h3><p>Casco, realidad aumentada, voz y habilidades se desarrollan contra el gemelo y se conectan al R1 sin cambios. Es lo que permite que cuatro grupos trabajen en paralelo.</p></div>
+    <div class="good"><h3>Alcance en tres niveles</h3><p>Imprescindible, muy deseable y “si llegamos”, con la regla de no arriesgar lo primero por lo último. Protege la demo mínima.</p></div>
+    <div class="good"><h3>Fecha atada al hito H7</h3><p>No se compromete una fecha ante autoridades hasta que la validación pase. Evita el peor escenario: una demo pública que falla.</p></div>
+    <div class="good"><h3>Seguridad concreta</h3><p>Pórtico, dos personas, parada de emergencia, perímetro y registro de temperatura. Son reglas verificables, no intenciones.</p></div>
+    <div class="good"><h3>Plan B para el riesgo mayor</h3><p>El riesgo de xr_teleoperate está identificado como alto/alto y tiene alternativa (brazos réplica tipo GELLO).</p></div>
+    <div class="good"><h3>Honestidad en el acto</h3><p>Mostrar qué hace el operador y qué hace el robot solo convierte la teleoperación en un argumento, no en algo para esconder.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Seis puntos a corregir antes de cerrar la Fase 0</h2>
+  <p class="sub">Ordenados por cuánto cambian el plan. Cada uno trae una propuesta concreta.</p>
+
+  <div class="finding">
+    <div class="fn">1</div>
+    <div class="fbody">
+      <h3><span class="sev hi">Alto</span>H2 se descubre tarde</h3>
+      <p>El riesgo más probable y de mayor impacto, que xr_teleoperate no soporte al R1, recién se enfrenta en la Fase 2, después de que G1 y G4 invirtieron semanas en simulación. Si falla, el plan B (GELLO) implica diseñar y fabricar brazos réplica para la cinemática del R1, algo que no figura ni en el esfuerzo ni en el presupuesto.</p>
+      <div class="fix"><strong>Propuesta:</strong> sumar a la F0 una prueba de factibilidad de dos semanas: un brazo del R1 real siguiendo la mano del casco con unitree_sdk2 y una cinemática inversa simple, colgado del pórtico. Fijar también un punto de decisión: si al cierre de un número acordado de ciclos de F2 no hay brazos y manos estables, se pasa a GELLO sin seguir insistiendo. Presupuestar GELLO desde ahora (motores Dynamixel e impresión 3D, del orden de USD 300 a 600 por brazo).</div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="fn">2</div>
+    <div class="fbody">
+      <h3><span class="sev hi">Alto</span>Los hitos no tienen números</h3>
+      <p>El documento dice que cada fase cierra con un hito verificable, pero solo F7 tiene un criterio medible (20 corridas). Sin umbrales, “H2 superado” se vuelve una discusión de opinión en la revisión con la dirección.</p>
+      <div class="fix"><strong>Propuesta:</strong> un criterio de salida cuantitativo por hito, como la tabla de abajo. Los valores son un punto de partida para ajustar con el equipo.</div>
+    </div>
+  </div>
+
+  <div class="tbl-box">
+    <table>
+      <thead><tr><th>Hito</th><th>Criterio de salida propuesto</th><th>Cómo se mide</th></tr></thead>
+      <tbody>
+        <tr><td class="hk">H0</td><td>Entorno idéntico levantado en dos PCs; versión del R1 y modelo de casco confirmados; compras imprescindibles emitidas</td><td>Checklist firmado</td></tr>
+        <tr><td class="hk">H1</td><td>Un operador toma un tubo y lo deja en la bandeja dentro de la simulación, con el casco, 8 de 10 veces</td><td>Registro de intentos</td></tr>
+        <tr class="crit"><td class="hk">H2</td><td>Brazos y manos del R1 real siguen al operador 10 minutos sin parada de emergencia; retardo de la imagen en el casco menor a 150 ms; 8 de 10 traslados de un frasco con asa</td><td>Cronómetro, medición de retardo y registro</td></tr>
+        <tr><td class="hk">H3</td><td>Etiqueta correcta sobre todos los frascos marcados a 1,5 m; alerta de CO₂ visible en menos de 5 s ante hielo seco</td><td>Prueba con escenografía completa</td></tr>
+        <tr><td class="hk">H4</td><td>Vibración perceptible en menos de 100 ms desde el contacto; si no se logra, la háptica sale del alcance</td><td>Prueba ciega con tres operadores</td></tr>
+        <tr><td class="hk">H5</td><td>Una habilidad autónoma con 8 de 10 éxitos en el robot real; las órdenes por voz se reconocen 19 de 20 veces con ruido de sala</td><td>Registro de corridas</td></tr>
+        <tr><td class="hk">H6</td><td>Guion completo de punta a punta tres veces seguidas, dentro del límite de 5 minutos</td><td>Ensayo cronometrado</td></tr>
+        <tr><td class="hk">H7</td><td>De 20 corridas, 18 sin intervención no planificada; plan B ensayado al menos dos veces</td><td>Registro del documento</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="finding">
+    <div class="fn">3</div>
+    <div class="fbody">
+      <h3><span class="sev md">Medio</span>El objetivo promete más que el alcance mínimo</h3>
+      <p class="quote">El objetivo dice que el operador “siente el contacto y delega por voz subtareas que el robot aprendió a hacer solo”.</p>
+      <p>Pero la háptica está en “si llegamos” y la autonomía y la voz en “muy deseable”. Si el proyecto cierra con la demo mínima, va a parecer que no cumplió su propio objetivo, aunque haya hecho todo lo imprescindible. Además, la autonomía es la parte que más impresiona a las autoridades: sin ella la demo es “un robot a control remoto con etiquetas”.</p>
+      <div class="fix"><strong>Propuesta:</strong> pasar una sola habilidad autónoma (llevar tubos a la bandeja) a imprescindible, disparada con un botón si la voz no llega. Reescribir el objetivo en dos frases: lo que se garantiza y lo que se suma si hay tiempo.</div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="fn">4</div>
+    <div class="fbody">
+      <h3><span class="sev md">Medio</span>El orden de las fases no sigue la prioridad</h3>
+      <p>F4 Háptica, que es “si llegamos”, aparece antes que F5 Autonomía y voz, que es “muy deseable”. Si G3 entra en F4 al terminar F3, consume tiempo que la autonomía necesita, y la numeración sugiere que es un paso obligatorio.</p>
+      <div class="fix"><strong>Propuesta:</strong> mover la háptica al final como fase opcional (o como tarea paralela de G3 sin hito propio) y renumerar. El orden pasa a reflejar el alcance.</div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="fn">5</div>
+    <div class="fbody">
+      <h3><span class="sev md">Medio</span>La estimación de horas varía por 3,4</h3>
+      <p>Con 8 a 12 personas, 10 a 15 h por semana y 6 a 9 meses, el esfuerzo total va de unas 2.000 a unas 7.000 horas-persona. Con ese rango no se puede saber si el alcance entra. El documento ya dice que se ajusta al cerrar F0; conviene dejar escrito con qué cuenta.</p>
+      <div class="hours">
+        <div class="bar-row">
+          <span class="num">≈ 2.100 h</span>
+          <span class="sub">8 personas · 10 h · 6 meses</span>
+        </div>
+        <div class="bar-row">
+          <span class="num">≈ 7.000 h</span>
+          <span class="sub">12 personas · 15 h · 9 meses</span>
+        </div>
+      </div>
+      <div class="bar-row" role="img" aria-label="Rango de 2.100 a 7.000 horas-persona en una escala de 0 a 8.000">
+        <div class="bar"><i style="left:26%;width:61%"></i></div>
+        <div class="scale"><span>0</span><span>2.000</span><span>4.000</span><span>6.000</span><span>8.000 h</span></div>
+      </div>
+      <div class="fix"><strong>Propuesta:</strong> al cerrar F0, tomar las horas comprometidas reales, restar un 25 % por períodos de examen y comparar con un esfuerzo estimado por fase en horas. Si no entra, se recorta por el nivel “si llegamos”, no por los ensayos de F7.</div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="fn">6</div>
+    <div class="fbody">
+      <h3><span class="sev md">Medio</span>El día del evento no aparece como riesgo propio</h3>
+      <p>La lista cubre bien el desarrollo, pero el acto tiene problemas propios: una sola PC con GPU corriendo teleoperación y gemelo a la vez, hielo seco en una sala con público y autoridades, iluminación del lugar que afecta cámaras y marcadores, y la presión de agenda para fijar fecha antes de H7.</p>
+      <div class="fix"><strong>Propuesta:</strong> considerar la segunda PC imprescindible para el evento (o mostrar el gemelo con un visor liviano y no con Isaac Sim); usar poca cantidad de hielo seco con ventilación y medir el CO₂ ambiente; probar en el lugar con su luz real; y acordar con la dirección qué responder si piden fecha antes de H7.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Mapa de riesgos</h2>
+  <p class="sub">Los doce riesgos del documento según su propia probabilidad e impacto, más seis que propongo sumar, en línea punteada.</p>
+  <div class="matrix-box">
+    <div class="matrix" role="table" aria-label="Matriz de probabilidad por impacto">
+      <div class="ax"></div>
+      <div class="ax top">Probabilidad baja</div>
+      <div class="ax top">Probabilidad media</div>
+      <div class="ax top">Probabilidad alta</div>
+
+      <div class="ax side">Impacto alto</div>
+      <div class="cell z2"><span class="chip new">Hielo seco en sala cerrada con público</span></div>
+      <div class="cell z3">
+        <span class="chip">Caída del robot</span>
+        <span class="chip">Red saturada el día del evento</span>
+        <span class="chip">Un solo operador</span>
+        <span class="chip new">Una sola PC para teleoperar y mostrar el gemelo</span>
+        <span class="chip new">Presión para fijar fecha antes de H7</span>
+      </div>
+      <div class="cell z3"><span class="chip">xr_teleoperate no soporta al R1</span></div>
+
+      <div class="ax side">Impacto medio</div>
+      <div class="cell">
+        <span class="chip">Datos a la nube del fabricante</span>
+        <span class="chip new">Actualización de firmware que rompe el SDK</span>
+      </div>
+      <div class="cell z2">
+        <span class="chip">Menos grados de libertad en brazos</span>
+        <span class="chip">Recalentamiento de motores</span>
+        <span class="chip">Filtración antes del evento</span>
+        <span class="chip new">Mareo o fatiga del operador con el casco</span>
+      </div>
+      <div class="cell z3">
+        <span class="chip">Agarres inestables</span>
+        <span class="chip">Diferencias simulación y robot real</span>
+        <span class="chip">Baja disponibilidad en exámenes</span>
+        <span class="chip new">Demoras de importación en compras</span>
+      </div>
+
+      <div class="ax side">Impacto bajo</div>
+      <div class="cell"></div>
+      <div class="cell"><span class="chip">R1 sin sensores táctiles</span></div>
+      <div class="cell"></div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="sw"></i>Riesgo del documento</span>
+    <span><i class="sw d"></i>Riesgo propuesto</span>
+  </div>
+  <p class="sub">La casilla de impacto alto y probabilidad media es la más cargada y tiene mitigaciones de hardware (pórtico, router, segundo operador) que se pueden resolver en F0. Las demoras de importación importan porque afectan a todo lo demás: el router y el pórtico se necesitan antes de la primera prueba con el robot.</p>
+</section>
+
+<section>
+  <h2>Las nueve decisiones pendientes, en orden</h2>
+  <p class="sub">No pesan igual. Las tres primeras definen si el plan técnico es viable; conviene cerrarlas en la primera semana.</p>
+  <div class="dec">
+    <div class="dgroup g1">
+      <h3>Bloquean la técnica</h3>
+      <ul>
+        <li>Versión exacta del R1 EDU, tipo de mano y sensores táctiles</li>
+        <li>Consulta a Unitree sobre soporte del R1 en xr_teleoperate</li>
+        <li>Modelo exacto del casco</li>
+      </ul>
+      <p>Definen la Fase 2, la háptica y el stack de teleoperación.</p>
+    </div>
+    <div class="dgroup g2">
+      <h3>Bloquean la planificación</h3>
+      <ul>
+        <li>Cuántas personas y cuántas horas cada una</li>
+        <li>Quién coordina y quién es líder técnico</li>
+        <li>Presupuesto disponible y vía de compras</li>
+        <li>Acuerdo de confidencialidad</li>
+      </ul>
+      <p>Sin esto no se puede convertir el esfuerzo relativo en semanas.</p>
+    </div>
+    <div class="dgroup">
+      <h3>Pueden esperar</h3>
+      <ul>
+        <li>Sala cerrada asignada, antes de la primera prueba en el robot real</li>
+        <li>Lugar del evento, antes de la Fase 6</li>
+      </ul>
+      <p>Importan, pero no frenan el arranque en simulación.</p>
+    </div>
+  </div>
+</section>
+
+<section class="close">
+  <h2>Qué haría esta semana</h2>
+  <ol>
+    <li>Escribir a Unitree o al distribuidor por el soporte del R1 en xr_teleoperate y confirmar la versión del robot.</li>
+    <li>Emitir las compras imprescindibles (router, sensor de CO₂ y ESP32, materiales del pórtico) por los plazos de importación.</li>
+    <li>Sumar a la F0 la prueba de factibilidad de teleoperación de dos semanas.</li>
+    <li>Agregar al documento la tabla de criterios de salida y reubicar la háptica como fase opcional.</li>
+    <li>Reescribir el objetivo en dos niveles y decidir si una habilidad autónoma pasa a imprescindible.</li>
+  </ol>
+</section>
+
+</div>

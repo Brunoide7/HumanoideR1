@@ -1,0 +1,517 @@
+<title>Lecturas del humanoide CUDAR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: una columna de lectura (~68ch) alineada a la izquierda; la placa de pocillos (paper × bloque del sistema) es el único elemento llamativo. */
+:root {
+  --bench: #EDF2F1;      /* mesada de laboratorio, blanco frío */
+  --sheet: #F8FAFA;
+  --ink: #12323B;
+  --muted: #52717A;
+  --rule: #C6D3D2;
+  --nitrile: #3355C4;    /* azul guante de nitrilo */
+  --nitrile-soft: #DCE3F7;
+  --caution: #E2AC12;    /* amarillo cinta de seguridad */
+  --caution-soft: #FBF0CC;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bench: #0E1B20; --sheet: #13252B; --ink: #E2ECEB; --muted: #8DA6AC; --rule: #29424B;
+    --nitrile: #93A9FF; --nitrile-soft: #1E2C55; --caution: #F0C443; --caution-soft: #3A3115;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bench: #0E1B20; --sheet: #13252B; --ink: #E2ECEB; --muted: #8DA6AC; --rule: #29424B;
+  --nitrile: #93A9FF; --nitrile-soft: #1E2C55; --caution: #F0C443; --caution-soft: #3A3115;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bench);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 3rem 5rem;
+  display: grid;
+  gap: 4.5rem;
+}
+.read { max-width: 68ch; }
+a { color: var(--nitrile); text-underline-offset: 3px; }
+a:focus-visible, .well:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 {
+  font-size: clamp(2.6rem, 7vw, 5.2rem);
+  font-stretch: 68%;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-stretch: 75%;
+  font-weight: 750;
+  line-height: 1.05;
+}
+h3 { font-size: 1.15rem; font-weight: 700; font-stretch: 90%; }
+p { margin: 0; }
+.lede { font-size: 1.2rem; color: var(--muted); max-width: 60ch; }
+
+/* Hero */
+header { display: grid; gap: 1.5rem; }
+
+/* Placa de pocillos */
+.plate-box {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  padding: 1.5rem clamp(1rem, 3vw, 2rem) 1.25rem;
+  display: grid;
+  gap: 1.1rem;
+}
+.plate-scroll { overflow-x: auto; }
+table.plate { border-collapse: collapse; min-width: 44rem; width: 100%; }
+.plate th, .plate td { padding: 0.55rem 0.4rem; text-align: center; vertical-align: middle; }
+.plate thead th {
+  font-family: var(--display); font-stretch: 85%; font-weight: 600; font-size: 0.86rem;
+  color: var(--muted); line-height: 1.2; vertical-align: bottom; width: 11%;
+}
+.plate tbody th {
+  text-align: left; font-family: var(--display); font-weight: 700; font-stretch: 85%;
+  font-size: 1rem; white-space: nowrap; padding-right: 1rem;
+}
+.plate tbody th small { display: block; font-family: var(--body); font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+.plate tbody tr + tr { border-top: 1px dashed var(--rule); }
+.well {
+  display: inline-block; width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--rule); background: transparent; vertical-align: middle;
+}
+.well.full { background: var(--nitrile); border-color: var(--nitrile); }
+.well.part { border-color: var(--nitrile); background: radial-gradient(circle, var(--nitrile) 0 4px, transparent 5px); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.9rem; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.legend .well { width: 18px; height: 18px; }
+.legend .well.part { background: radial-gradient(circle, var(--nitrile) 0 2.5px, transparent 3.5px); }
+
+/* Secciones de paper */
+.paper { display: grid; gap: 1.4rem; scroll-margin-top: 1rem; }
+.paper-head { display: grid; gap: 0.6rem; }
+.block-tag {
+  justify-self: start;
+  font-family: var(--display); font-weight: 650; font-stretch: 90%; font-size: 0.9rem;
+  background: var(--nitrile-soft); color: var(--nitrile);
+  padding: 0.15rem 0.7rem; border-radius: 999px;
+}
+.cite { color: var(--muted); font-size: 0.95rem; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 2rem 3rem; align-items: start; }
+.cols > * { min-width: 0; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.prose { display: grid; gap: 0.9rem; max-width: 68ch; }
+ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+
+.nums { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+.nums caption { text-align: left; font-family: var(--display); font-weight: 700; font-stretch: 90%; padding-bottom: 0.5rem; }
+.nums th, .nums td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--rule); text-align: right; }
+.nums th:first-child, .nums td:first-child { text-align: left; padding-left: 0; }
+.nums thead th { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+.nums-note { font-size: 0.82rem; color: var(--muted); margin-top: 0.5rem; }
+
+.take {
+  background: var(--nitrile-soft);
+  border-radius: 14px;
+  padding: 1.2rem 1.4rem;
+  display: grid; gap: 0.6rem;
+  max-width: 68ch;
+}
+.take h3 { color: var(--nitrile); }
+.take ul { gap: 0.5rem; }
+
+hr.sep { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+
+/* Orden sugerido */
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: s; max-width: 68ch; }
+ol.steps li {
+  counter-increment: s; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.2rem 1rem;
+  padding: 1rem 0; border-top: 1px solid var(--rule);
+}
+ol.steps li::before {
+  content: counter(s); grid-row: span 2;
+  font-family: var(--display); font-weight: 800; font-stretch: 70%; font-size: 2.2rem; line-height: 1; color: var(--nitrile);
+}
+ol.steps strong { font-family: var(--display); font-stretch: 90%; font-size: 1.08rem; }
+ol.steps span { color: var(--muted); }
+
+.caution {
+  background: var(--caution-soft);
+  border: 2px solid var(--caution);
+  border-radius: 14px;
+  padding: 1.2rem 1.4rem;
+  display: grid; gap: 0.7rem;
+  max-width: 68ch;
+}
+.caution h2 { font-size: 1.6rem; }
+
+footer { color: var(--muted); font-size: 0.9rem; display: grid; gap: 0.5rem; max-width: 68ch; }
+footer ul { gap: 0.2rem; }
+</style>
+
+<div class="wrap">
+
+<header>
+  <h1>Cinco papers para un humanoide que trabaja en el laboratorio</h1>
+  <p class="lede">Síntesis de las lecturas que sostienen el plan del CUDAR: un Unitree R1 manejado con casco de realidad virtual desde otra habitación, que manipula frascos en un laboratorio químico, siente lo que toca y aprende a hacer parte de la tarea solo.</p>
+
+  <div class="plate-box" aria-labelledby="plate-title">
+    <h3 id="plate-title">Qué parte del sistema cubre cada paper</h3>
+    <div class="plate-scroll">
+      <table class="plate">
+        <thead>
+          <tr>
+            <th scope="col" style="width:auto"><span class="sr" style="position:absolute;left:-9999px">Paper</span></th>
+            <th scope="col">Video en vivo en el casco</th>
+            <th scope="col">Cámara que sigue la cabeza</th>
+            <th scope="col">Manos por seguimiento</th>
+            <th scope="col">Háptica (B3)</th>
+            <th scope="col">De demos a autonomía (B5)</th>
+            <th scope="col">Laboratorio químico</th>
+            <th scope="col">Simulación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><a href="#base">Paper base</a><small>G1 en construcción</small></th>
+            <td><span class="well full" title="Quest 3 con video estéreo por WebRTC"></span></td>
+            <td><span class="well full" title="ZED Mini sobre cuello de 2 grados de libertad"></span></td>
+            <td><span class="well full" title="xr_teleoperate de Unitree"></span></td>
+            <td><span class="well" title="Solo como trabajo futuro"></span></td>
+            <td><span class="well part" title="Graba en formato LeRobot, no entrena"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well" title="No"></span></td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#tv">Open-TeleVision</a><small>H1 y GR-1</small></th>
+            <td><span class="well full" title="Estéreo 60 Hz en Vision Pro"></span></td>
+            <td><span class="well full" title="Gimbal activo, el aporte central"></span></td>
+            <td><span class="well full" title="dex-retargeting"></span></td>
+            <td><span class="well" title="No tiene"></span></td>
+            <td><span class="well full" title="Entrena ACT con 10–20 demos"></span></td>
+            <td><span class="well part" title="Muestra pipeteo como demo"></span></td>
+            <td><span class="well" title="No"></span></td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#bunny">Bunny-VisionPro</a><small>Dos brazos xArm</small></th>
+            <td><span class="well part" title="Usa Vision Pro, cámaras fijas"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well full" title="Retargeting con evasión de colisiones"></span></td>
+            <td><span class="well full" title="Motores vibradores en los dedos"></span></td>
+            <td><span class="well full" title="ACT, Diffusion Policy y DP3"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well" title="No"></span></td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#act">ACT / ALOHA</a><small>Dos brazos de bajo costo</small></th>
+            <td><span class="well" title="No usa casco"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well part" title="Brazos maestro-esclavo con pinzas, no manos"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well full" title="El aporte central: ACT"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well part" title="Dos tareas en simulación"></span></td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#labimus">Labimus</a><small>Tianyi en Isaac Sim</small></th>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well part" title="Guantes Manus y brazos isomórficos"></span></td>
+            <td><span class="well" title="No"></span></td>
+            <td><span class="well full" title="Evalúa ACT, DP y π0"></span></td>
+            <td><span class="well full" title="Química orgánica: balanza, frascos, espátulas"></span></td>
+            <td><span class="well full" title="Todo ocurre en simulación"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><i class="well full"></i>Aporte central</span>
+      <span><i class="well part"></i>Lo toca de costado</span>
+      <span><i class="well"></i>No lo trata</span>
+    </div>
+  </div>
+</header>
+
+<!-- PAPER BASE -->
+<section class="paper" id="base">
+  <div class="paper-head">
+    <span class="block-tag">La base del sistema</span>
+    <h2>Toward Humanoid Robots in Construction</h2>
+    <p class="cite">Ali Pour y otros, UC Irvine y Genova Construction · arXiv 2610.00718, septiembre 2026</p>
+  </div>
+  <div class="cols">
+    <div class="prose">
+      <p>Un operador sentado maneja un Unitree G1 en una obra en construcción. Con un Meta Quest 3 ve en estéreo lo que ve el robot y controla brazos y manos con el seguimiento de sus propias manos. Para caminar usa pedales GLYDR, así tiene las manos libres para manipular mientras el robot se desplaza.</p>
+      <ul>
+        <li>Cámara ZED Mini sobre un cuello de 2 grados de libertad que copia el giro y la inclinación de la cabeza del operador. El video viaja por WebRTC.</li>
+        <li>Brazos y manos con el <em>xr_teleoperate</em> de Unitree. Manos Inspire de cinco dedos con sensores táctiles.</li>
+        <li>Locomoción y agacharse con GR00T Whole Body Control de NVIDIA.</li>
+        <li>Cada sesión se graba en formato LeRobot: video, tacto, estados y acciones de los motores. Sirve para entrenar políticas después.</li>
+      </ul>
+      <p>Dos tareas: llevar una herramienta 4 metros hasta una caja y pintar un papel con rodillo. Funciona, pero lento. La mayoría de las fallas al pintar vinieron de un agarre inestable del rodillo. También se recalentaron motores en sesiones largas.</p>
+    </div>
+    <table class="nums">
+      <caption>Resultados con dos operadores, 20 intentos por tarea</caption>
+      <thead><tr><th>Tarea</th><th>Éxito</th><th>Robot</th><th>Persona</th></tr></thead>
+      <tbody>
+        <tr><td>Llevar herramienta</td><td>100 %</td><td>72 s</td><td>4 s</td></tr>
+        <tr><td>Pintar con rodillo</td><td>80 %</td><td>149 s</td><td>47 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="take">
+    <h3>Qué nos llevamos</h3>
+    <ul>
+      <li>Es el plano de la arquitectura: casco, PC de control, robot, y grabación LeRobot desde el primer día.</li>
+      <li>Contar con que el robot tarde entre 3 y 18 veces más que una persona. Para la demo conviene una tarea corta y fija, ensayada muchas veces.</li>
+      <li>El operador con experiencia en VR fue más rápido en ambas tareas (62 s contra 83 s al llevar la herramienta). Hay que elegir y entrenar a quien opere.</li>
+      <li>El agarre es el punto débil del seguimiento de manos puro. Es el argumento para sumar háptica.</li>
+      <li>El laboratorio pide poco desplazamiento, así que los pedales son opcionales. Lo bloqueante es que <em>xr_teleoperate</em> no soporta el R1 y hay que portarlo.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- OPEN-TELEVISION -->
+<section class="paper" id="tv">
+  <div class="paper-head">
+    <span class="block-tag">Casco y cámara que sigue la cabeza</span>
+    <h2>Open-TeleVision</h2>
+    <p class="cite">Cheng, Li, Yang, Yang y Wang, UC San Diego y MIT · arXiv 2407.01512, julio 2024</p>
+  </div>
+  <div class="cols">
+    <div class="prose">
+      <p>Es casi el mismo sistema que quieren armar. El operador usa un Apple Vision Pro y ve en estéreo desde una cámara que gira con su cabeza, montada en un humanoide Unitree H1 con manos Inspire. Sus brazos y dedos se copian en el robot. El paper demuestra que ver en profundidad y poder mirar alrededor cambia mucho la calidad de la teleoperación.</p>
+      <ul>
+        <li>Una sola ZED Mini sobre un gimbal impreso en 3D con dos servos DYNAMIXEL para girar e inclinar. En el GR-1 usan el cuello de fábrica.</li>
+        <li>Imagen de 480×640 por ojo. El lazo completo corre a 60 Hz.</li>
+        <li>Brazos con cinemática inversa en Pinocchio. Manos con <em>dex-retargeting</em>, que traduce la pose de los dedos humanos a los motores de la mano robótica.</li>
+        <li>Teleoperaron de Boston a San Diego, unos 4800 km.</li>
+        <li>Con los datos entrenan ACT usando las dos imágenes estéreo, con 10 a 20 demostraciones por tarea.</li>
+        <li>Código abierto en <a href="https://robot-tv.github.io/">robot-tv.github.io</a>.</li>
+      </ul>
+    </div>
+    <div>
+      <table class="nums">
+        <caption>Tiempo por tarea, estéreo contra una sola imagen</caption>
+        <thead><tr><th>Tarea</th><th>Estéreo</th><th>Mono</th></tr></thead>
+        <tbody>
+          <tr><td>Ordenar latas</td><td>66 s</td><td>91 s</td></tr>
+          <tr><td>Insertar lata</td><td>58 s</td><td>85 s</td></tr>
+          <tr><td>Doblar tela</td><td>34 s</td><td>50 s</td></tr>
+          <tr><td>Descargar</td><td>67 s</td><td>97 s</td></tr>
+        </tbody>
+      </table>
+      <p class="nums-note">Estudio con 4 personas. Con estéreo completaron todas las tareas; con mono, en descargar solo la mitad.</p>
+    </div>
+  </div>
+  <div class="take">
+    <h3>Qué nos llevamos</h3>
+    <ul>
+      <li>El estéreo con cabeza activa ahorra cerca de un tercio del tiempo y evita fallas. Justifica la cámara estéreo y el cuello motorizado en el R1.</li>
+      <li>El gimbal es barato: una ZED Mini y dos servos. Sirve como primera versión si el cuello del R1 no alcanza.</li>
+      <li>Con pocas demostraciones (10–20) la política autónoma ya levanta y ubica latas en 88–92 % de los casos. Es un punto de partida realista para B5.</li>
+      <li>Al entrenar, ACT tiene memoria de un segundo aproximadamente. Si una tarea depende de recordar algo que quedó tapado, va a fallar.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- BUNNY -->
+<section class="paper" id="bunny">
+  <div class="paper-head">
+    <span class="block-tag">B3 · Retroalimentación háptica</span>
+    <h2>Bunny-VisionPro</h2>
+    <p class="cite">Ding, Qin, Zhu y otros, UC San Diego y HKU · arXiv 2407.03162, julio 2024</p>
+  </div>
+  <div class="cols">
+    <div class="prose">
+      <p>Teleoperación de dos brazos con manos diestras usando un Apple Vision Pro, más un sistema háptico muy barato: cuando los sensores en las yemas del robot detectan contacto, el operador siente una vibración en el dedo correspondiente.</p>
+      <ul>
+        <li>Sensores de fuerza resistivos (FSR) en las yemas del robot, calibrados y filtrados.</li>
+        <li>La señal maneja motores vibradores de masa excéntrica, de unos US$1,2 cada uno, en dediles que se pone el operador. Un Arduino genera el PWM con un transistor por motor.</li>
+        <li>El control de brazos evita singularidades y choques entre los propios eslabones del robot. Todo corre a más de 60 Hz.</li>
+        <li>Con los datos prueban tres políticas: ACT, Diffusion Policy y DP3. Usan 50 demostraciones por tarea corta y 30 por tarea larga.</li>
+      </ul>
+      <p>En el estudio de háptica, cinco operadores sin entrenamiento hicieron dos tareas. La vibración mantuvo o mejoró el éxito en 9 de 10 comparaciones y aceleró la tarea de mover una pelota.</p>
+    </div>
+    <div>
+      <table class="nums">
+        <caption>Resultados principales</caption>
+        <thead><tr><th>Medida</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Banco de 10 tareas (contra AnyTeleop)</td><td>95 vs 86</td></tr>
+          <tr><td>Mejora de las políticas entrenadas</td><td>+22 %</td></tr>
+          <tr><td>Tarea larga: subtareas logradas</td><td>73 %</td></tr>
+          <tr><td>Tarea larga: completa</td><td>38 %</td></tr>
+          <tr><td>Costo por motor vibrador</td><td>US$1,2</td></tr>
+        </tbody>
+      </table>
+      <p class="nums-note">Algunas cifras vienen de una lectura parcial del texto; conviene confirmarlas en el PDF antes de citarlas.</p>
+    </div>
+  </div>
+  <div class="take">
+    <h3>Qué nos llevamos</h3>
+    <ul>
+      <li>B3 puede arrancar con un Arduino, unos pocos motores vibradores y dediles. Es la forma más barata de mostrar en la demo que el operador siente el frasco.</li>
+      <li>Hay que confirmar si las manos del R1 EDU traen sensores táctiles. Si no, se pegan FSR en las yemas.</li>
+      <li>Un toque suave se siente poco. Los autores proponen actuadores piezoeléctricos para la siguiente versión.</li>
+      <li>Usar el tacto como entrada de la política no ayudó claramente. La háptica sirve sobre todo al operador humano.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- ACT -->
+<section class="paper" id="act">
+  <div class="paper-head">
+    <span class="block-tag">B5 · De teleoperado a autónomo</span>
+    <h2>ACT / ALOHA</h2>
+    <p class="cite">Zhao, Kumar, Levine y Finn, Stanford · arXiv 2304.13705, RSS 2023 · seguido por Mobile ALOHA, arXiv 2401.02117</p>
+  </div>
+  <div class="cols">
+    <div class="prose">
+      <p>ALOHA es un equipo de dos brazos que cuesta menos de US$20.000. El operador mueve un par de brazos maestros y el robot copia cada articulación. ACT (Action Chunking with Transformers) es el algoritmo que aprende de esas demostraciones. Con unos 10 minutos de datos por tarea, el robot aprende tareas finas como meter una pila en su ranura.</p>
+      <ul>
+        <li>En vez de predecir un movimiento por vez, predice un bloque de 100 acciones futuras. Eso reduce la acumulación de errores, que es lo que hace fracasar a los métodos más simples.</li>
+        <li>Promedia las predicciones superpuestas de bloques sucesivos para que el movimiento salga suave.</li>
+        <li>Un autoencoder variacional (CVAE) absorbe la variabilidad de las demostraciones humanas.</li>
+        <li>Cuatro webcams, control a 50 Hz, unas 5 horas de entrenamiento en una sola GPU por tarea.</li>
+        <li>Mobile ALOHA le suma base móvil y muestra que entrenar mezclando datos de otras tareas sube el éxito hasta 90 %, con 50 demostraciones por tarea.</li>
+      </ul>
+    </div>
+    <div>
+      <table class="nums">
+        <caption>Éxito de ACT con 50 demos humanas</caption>
+        <thead><tr><th>Tarea</th><th>ACT</th></tr></thead>
+        <tbody>
+          <tr><td>Meter pila en ranura</td><td>96 %</td></tr>
+          <tr><td>Calzar un zapato</td><td>92 %</td></tr>
+          <tr><td>Abrir bolsa con cierre</td><td>88 %</td></tr>
+          <tr><td>Destapar un vaso</td><td>84 %</td></tr>
+          <tr><td>Preparar cinta</td><td>64 %</td></tr>
+          <tr><td>Enhebrar velcro</td><td>20 %</td></tr>
+        </tbody>
+      </table>
+      <p class="nums-note">Los métodos anteriores (BC, BeT, RT-1, VINN) quedaron en 0 % de éxito final en estas tareas reales.</p>
+    </div>
+  </div>
+  <div class="take">
+    <h3>Qué nos llevamos</h3>
+    <ul>
+      <li>Unas 50 demostraciones por subtarea alcanzan. Es una cantidad que el equipo puede grabar en una tarde.</li>
+      <li>Sin predicción por bloques el éxito cae de 44 % a 1 %; sin el CVAE, con datos humanos, de 35 % a 2 %. No conviene simplificar esas partes.</li>
+      <li>Grabar como acción lo que manda el operador, no lo que efectivamente hizo el robot.</li>
+      <li>LeRobot ya trae ACT implementado, así que el camino de B5 es grabar, entrenar y evaluar sin escribir el algoritmo.</li>
+      <li>Para la demo: que el robot haga solo una subtarea corta y precisa, como destapar un frasco, y el resto quede teleoperado.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- LABIMUS -->
+<section class="paper" id="labimus">
+  <div class="paper-head">
+    <span class="block-tag">El escenario: laboratorio y simulación</span>
+    <h2>Labimus</h2>
+    <p class="cite">Wu, Jin, Li y otros, USTC y X-Humanoid · arXiv 2606.31037, julio 2026</p>
+  </div>
+  <div class="cols">
+    <div class="prose">
+      <p>Un banco de pruebas en simulación para humanoides con manos diestras en un laboratorio de química orgánica. Reconstruyeron en NVIDIA Isaac Sim más de 30 objetos de mesadas reales y miden no solo si la tarea se completó, sino con qué precisión.</p>
+      <ul>
+        <li>Objetos: balones, vasos de precipitado, probetas, frascos de reactivo, espátulas, embudos, micropipetas, buzos magnéticos, balanza analítica con puerta y botón de tara, y placa calefactora.</li>
+        <li>Seis operaciones básicas: agarrar y ubicar, abrir y cerrar la puerta de la balanza, presionar tara, tomar una herramienta y cargar con espátula. Además, un procedimiento de pesada de 7 pasos con meta de 0,850 g ± 0,001 g.</li>
+        <li>Cada grano de polvo se simula como un cuerpo rígido, porque las partículas de Isaac Sim se comportaban demasiado como líquido.</li>
+        <li>Robot Tianyi con brazos de 7 grados de libertad y manos BrainCo Revo 2. Demostraciones grabadas con guantes Manus y brazos réplica, 100 por tarea.</li>
+        <li>Prueban la robustez cambiando luz, texturas y disposición de la mesada.</li>
+      </ul>
+    </div>
+    <div>
+      <table class="nums">
+        <caption>Éxito de las políticas en simulación</caption>
+        <thead><tr><th>Tarea</th><th>ACT</th><th>DP</th><th>π0</th></tr></thead>
+        <tbody>
+          <tr><td>Abrir puerta balanza</td><td>57 %</td><td>49 %</td><td>47 %</td></tr>
+          <tr><td>Cerrar puerta</td><td>25 %</td><td>7 %</td><td>41 %</td></tr>
+          <tr><td>Presionar tara</td><td>2 %</td><td>0 %</td><td>0 %</td></tr>
+          <tr><td>Agarrar y ubicar</td><td>5 %</td><td>–</td><td>–</td></tr>
+        </tbody>
+      </table>
+      <p class="nums-note">150 intentos por celda. Proyecto en <a href="https://labimus.github.io/">labimus.github.io</a>.</p>
+    </div>
+  </div>
+  <div class="take">
+    <h3>Qué nos llevamos</h3>
+    <ul>
+      <li>Es la referencia más cercana para el gemelo digital: mismo tipo de objetos, mismo simulador recomendado, y tareas ya definidas que pueden usar como plan de práctica.</li>
+      <li>Los números muestran que la autonomía en el laboratorio todavía es difícil: ni presionar un botón sale bien. Respalda la decisión de que la demo en vivo sea teleoperada.</li>
+      <li>Todavía no tiene líquidos, ni pipeteo, ni trasvases. Si la demo usa agua, esa parte del gemelo digital la tienen que modelar ustedes.</li>
+      <li>Todo está en simulación, sin pruebas en un robot real, y con un solo robot. Lo que funcione ahí hay que validarlo en el R1.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="sep">
+
+<section class="paper" id="orden">
+  <div class="paper-head">
+    <h2>Cómo encajan en el plan del CUDAR</h2>
+    <p class="cite">Un orden de trabajo que sale de leer los cinco juntos</p>
+  </div>
+  <ol class="steps">
+    <li><strong>Armar el gemelo digital del laboratorio</strong><span>Isaac Sim con objetos al estilo Labimus, más el agua o sustituto que va a usar la demo.</span></li>
+    <li><strong>Video estéreo con cabeza activa</strong><span>ZED Mini o la cámara del R1 siguiendo la cabeza, como en Open-TeleVision y el paper base.</span></li>
+    <li><strong>Portar xr_teleoperate al R1</strong><span>Brazos y manos por seguimiento. Probar primero en el gemelo digital.</span></li>
+    <li><strong>Sumar la háptica barata</strong><span>Sensores en las yemas y motores vibradores en los dedos del operador, como en Bunny-VisionPro.</span></li>
+    <li><strong>Grabar en LeRobot y entrenar ACT</strong><span>Unas 50 demostraciones de una sola subtarea corta, con la receta de ACT sin recortes.</span></li>
+    <li><strong>Ensayar la demo completa</strong><span>Operador sentado en otra habitación, tarea fija y repetida hasta que salga siempre.</span></li>
+  </ol>
+</section>
+
+<aside class="caution" aria-labelledby="riesgos">
+  <h2 id="riesgos">Riesgos que aparecen en los papers</h2>
+  <ul>
+    <li>La teleoperación es entre 3 y 18 veces más lenta que una persona. En vivo, cada segundo de espera se nota.</li>
+    <li>El agarre inestable fue la principal causa de falla. Elegir frascos y recipientes fáciles de tomar.</li>
+    <li>Los motores se recalientan en sesiones largas. Planificar pausas en los ensayos y el día del evento.</li>
+    <li>Ninguno de los cinco usa un R1. Todo lo que dependa de software específico del robot hay que adaptarlo.</li>
+    <li>La autonomía en tareas de laboratorio rinde poco aún en simulación. No prometer más de una subtarea autónoma.</li>
+  </ul>
+</aside>
+
+<footer>
+  <p>Fuentes. El paper base se leyó completo desde el PDF del proyecto. De los otros cuatro se leyó el texto de arXiv; en Open-TeleVision, Bunny-VisionPro y ACT parte del texto llegó resumido, así que conviene verificar las cifras en el PDF antes de usarlas en una presentación.</p>
+  <ul>
+    <li><a href="https://arxiv.org/abs/2610.00718">Toward Humanoid Robots in Construction (2610.00718)</a></li>
+    <li><a href="https://arxiv.org/abs/2407.01512">Open-TeleVision (2407.01512)</a></li>
+    <li><a href="https://arxiv.org/abs/2407.03162">Bunny-VisionPro (2407.03162)</a></li>
+    <li><a href="https://arxiv.org/abs/2304.13705">ACT / ALOHA (2304.13705)</a> y <a href="https://arxiv.org/abs/2401.02117">Mobile ALOHA (2401.02117)</a></li>
+    <li><a href="https://arxiv.org/abs/2606.31037">Labimus (2606.31037)</a></li>
+  </ul>
+</footer>
+
+</div>

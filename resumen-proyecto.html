@@ -1,0 +1,442 @@
+<title>Laboratorio a distancia R1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: una columna de lectura (≈ 720px), alineada a la izquierda; las ilustraciones ocupan el ancho de la columna. */
+:root {
+  --bg: #eef3f2;          /* vidrio de laboratorio */
+  --surface: #ffffff;
+  --ink: #15233b;         /* azul tinta */
+  --muted: #55657a;
+  --line: #c9d5d6;
+  --signal: #0e8487;      /* el enlace operador ↔ robot */
+  --signal-soft: #d4ecec;
+  --hazard: #c8262c;      /* solo para pictogramas GHS */
+  --robot: #f7fafb;
+  --robot-blue: #2f6fd0;
+  --skin: #e3c3a6;
+  --display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1720; --surface: #16212d; --ink: #e3ebef; --muted: #9aabbb; --line: #2c3b4a;
+    --signal: #43c2c2; --signal-soft: #173a3f; --hazard: #ef5350; --robot: #dfe7ec; --robot-blue: #5b95ee; --skin: #c9a88a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1720; --surface: #16212d; --ink: #e3ebef; --muted: #9aabbb; --line: #2c3b4a;
+  --signal: #43c2c2; --signal-soft: #173a3f; --hazard: #ef5350; --robot: #dfe7ec; --robot-blue: #5b95ee; --skin: #c9a88a;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 var(--body); }
+.page {
+  max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 48px 72px;
+  display: grid; gap: 56px;
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.1rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.6rem; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--signal); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 2px; }
+section { display: grid; gap: 18px; }
+.lead { font-size: 1.2rem; color: var(--ink); }
+.muted { color: var(--muted); }
+.small { font-size: 0.92rem; }
+
+/* Hero */
+header { display: grid; gap: 20px; }
+.kicker { color: var(--signal); font-weight: 600; font-size: 0.98rem; }
+figure { margin: 0; display: grid; gap: 10px; }
+figcaption { color: var(--muted); font-size: 0.9rem; max-width: 66ch; }
+.scroll { overflow-x: auto; }
+.scene { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.scene svg { display: block; width: 100%; height: auto; }
+.wide svg { min-width: 620px; }
+
+/* Animación: el robot copia el brazo del operador con un leve retardo */
+.arm { transform-box: view-box; animation: reach 3.2s ease-in-out infinite; }
+.arm-op  { transform-origin: 178px 168px; }
+.arm-rb  { transform-origin: 566px 168px; animation-delay: 0.25s; }
+.fore-op { transform-origin: 178px 222px; }
+.fore-rb { transform-origin: 566px 222px; animation-delay: 0.25s; }
+.fore { transform-box: view-box; animation: bend 3.2s ease-in-out infinite; }
+@keyframes reach { 0%,100% { transform: rotate(8deg); } 50% { transform: rotate(-38deg); } }
+@keyframes bend  { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
+.pulse { stroke-dasharray: 6 8; animation: flow 1.2s linear infinite; }
+.pulse.back { animation-direction: reverse; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+@media (prefers-reduced-motion: reduce) { .arm, .fore, .pulse { animation: none; } }
+
+/* Objetivo en dos niveles */
+.levels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.level { padding: 18px 20px; border-radius: 12px; display: grid; gap: 8px; align-content: start; }
+.level.firm { background: var(--surface); border: 2px solid var(--signal); }
+.level.extra { border: 1.5px dashed var(--line); }
+.level p { font-size: 0.98rem; }
+
+/* Alcance: el borde codifica la prioridad */
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.tier { border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.tier ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.96rem; }
+.tier.must { background: var(--surface); border: 2px solid var(--ink); }
+.tier.want { background: var(--surface); border: 1px solid var(--line); }
+.tier.maybe { border: 1.5px dashed var(--line); }
+.legend { font-size: 0.9rem; color: var(--muted); }
+
+/* Fases */
+.phases { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 10px; }
+.phases li { position: relative; padding: 0 0 16px 24px; display: grid; gap: 2px; }
+.phases li::before { content: ""; position: absolute; left: -7px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--muted); }
+.phases li.gate::before { background: var(--signal); border-color: var(--signal); transform: rotate(45deg); border-radius: 2px; }
+.phases li.opt::before { border-style: dashed; }
+.phases b { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+.phases span { font-size: 0.95rem; color: var(--muted); }
+.phases li.gate span { color: var(--ink); }
+
+/* Equipo */
+.team { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 28px; margin: 0; }
+.team div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.team dt { font-weight: 600; }
+.team dd { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.team .what { grid-column: 1 / -1; font-size: 0.92rem; color: var(--muted); }
+
+/* Papers */
+.refs { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.refs li { display: grid; gap: 2px; }
+.refs .why { color: var(--muted); font-size: 0.95rem; }
+.refs .base { padding: 14px 16px; background: var(--surface); border-radius: 10px; border: 1px solid var(--line); }
+
+/* Abiertas */
+.open { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.ask { background: var(--signal-soft); border-radius: 12px; padding: 18px 20px; display: grid; gap: 10px; }
+.ask ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+
+@media (max-width: 640px) {
+  body { font-size: 1rem; }
+  .levels, .tiers, .team { grid-template-columns: 1fr; }
+  .page { gap: 44px; padding-block: 32px 56px; }
+}
+</style>
+
+<div class="page">
+
+<header>
+  <p class="kicker">Proyecto Humanoide R1, CUDAR</p>
+  <h1>Un laboratorio peligroso, operado desde otra habitación</h1>
+  <p class="lead">Proponemos que el Unitree R1 EDU trabaje en un laboratorio de riesgo químico y biológico mientras una persona lo guía a distancia con un casco de realidad virtual. Ella ve por las cámaras del robot, mueve sus brazos y manos con los propios, y nadie queda expuesto.</p>
+
+  <figure>
+    <div class="scene scroll wide">
+      <svg viewBox="0 0 744 340" role="img" aria-label="Operador con casco de realidad virtual en una sala; en otra sala el humanoide repite el mismo movimiento de brazo">
+        <!-- salas -->
+        <text x="28" y="34" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--muted)">Sala del operador</text>
+        <text x="716" y="34" text-anchor="end" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--muted)">Laboratorio</text>
+        <rect x="364" y="20" width="16" height="300" rx="3" fill="var(--line)"/>
+        <line x1="20" y1="306" x2="356" y2="306" stroke="var(--line)" stroke-width="2"/>
+        <line x1="388" y1="306" x2="724" y2="306" stroke="var(--line)" stroke-width="2"/>
+
+        <!-- señal -->
+        <path class="pulse" d="M250 92 C 320 60, 424 60, 494 92" fill="none" stroke="var(--signal)" stroke-width="2.5"/>
+        <path class="pulse back" d="M494 116 C 424 146, 320 146, 250 116" fill="none" stroke="var(--signal)" stroke-width="2.5" opacity="0.55"/>
+        <text x="372" y="56" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="var(--ink)">movimientos de brazos y manos</text>
+        <text x="372" y="160" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="var(--muted)">video estéreo y sensores</text>
+
+        <!-- OPERADOR -->
+        <g>
+          <!-- piernas -->
+          <path d="M184 250 L178 304 M206 250 L212 304" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/>
+          <!-- torso -->
+          <path d="M172 160 Q195 150 218 160 L214 254 L176 254 Z" fill="var(--signal)" opacity="0.85"/>
+          <!-- brazo izquierdo (quieto) -->
+          <path d="M214 168 L226 214 L222 250" fill="none" stroke="var(--skin)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- brazo derecho animado -->
+          <g class="arm arm-op">
+            <line x1="178" y1="168" x2="160" y2="222" stroke="var(--skin)" stroke-width="10" stroke-linecap="round"/>
+            <g class="fore fore-op">
+              <line x1="160" y1="222" x2="168" y2="262" stroke="var(--skin)" stroke-width="9" stroke-linecap="round"/>
+              <circle cx="168" cy="266" r="8" fill="var(--skin)"/>
+            </g>
+          </g>
+          <!-- cabeza y casco -->
+          <circle cx="195" cy="128" r="24" fill="var(--skin)"/>
+          <path d="M171 120 Q195 96 219 120" fill="none" stroke="var(--ink)" stroke-width="5"/>
+          <rect x="170" y="118" width="54" height="22" rx="8" fill="var(--ink)"/>
+          <rect x="176" y="123" width="42" height="5" rx="2.5" fill="var(--signal)" opacity="0.9"/>
+          <rect x="130" y="284" width="20" height="20" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+          <text x="140" y="326" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--muted)">PC</text>
+        </g>
+
+        <!-- ROBOT -->
+        <g>
+          <!-- mesada -->
+          <rect x="420" y="250" width="130" height="10" rx="3" fill="var(--muted)" opacity="0.6"/>
+          <line x1="432" y1="260" x2="432" y2="304" stroke="var(--muted)" stroke-width="4" opacity="0.6"/>
+          <line x1="538" y1="260" x2="538" y2="304" stroke="var(--muted)" stroke-width="4" opacity="0.6"/>
+          <!-- frasco -->
+          <path d="M470 212 h16 v12 l10 20 a4 4 0 0 1 -4 6 h-28 a4 4 0 0 1 -4 -6 l10 -20 z" fill="var(--signal-soft)" stroke="var(--ink)" stroke-width="1.5"/>
+          <rect x="471" y="230" width="14" height="14" transform="rotate(45 478 237)" fill="var(--surface)" stroke="var(--hazard)" stroke-width="2"/>
+          <text x="478" y="241" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="10" font-weight="700" fill="var(--ink)">!</text>
+          <!-- piernas -->
+          <path d="M572 250 L568 304 M598 250 L602 304" stroke="var(--robot)" stroke-width="15" stroke-linecap="round"/>
+          <path d="M572 250 L568 304 M598 250 L602 304" stroke="var(--muted)" stroke-width="1.2" fill="none" opacity="0.6"/>
+          <!-- torso -->
+          <rect x="560" y="156" width="50" height="98" rx="12" fill="var(--robot)" stroke="var(--muted)" stroke-width="1.2"/>
+          <rect x="573" y="174" width="24" height="34" rx="5" fill="var(--robot-blue)"/>
+          <!-- brazo izquierdo quieto -->
+          <path d="M606 168 L618 214 L614 250" fill="none" stroke="var(--robot)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M606 168 L618 214 L614 250" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.5"/>
+          <circle cx="618" cy="214" r="5" fill="var(--robot-blue)"/>
+          <!-- brazo derecho que imita -->
+          <g class="arm arm-rb">
+            <line x1="566" y1="168" x2="548" y2="222" stroke="var(--robot)" stroke-width="11" stroke-linecap="round"/>
+            <line x1="566" y1="168" x2="548" y2="222" stroke="var(--muted)" stroke-width="1" opacity="0.5"/>
+            <g class="fore fore-rb">
+              <line x1="548" y1="222" x2="556" y2="262" stroke="var(--robot)" stroke-width="10" stroke-linecap="round"/>
+              <line x1="548" y1="222" x2="556" y2="262" stroke="var(--muted)" stroke-width="1" opacity="0.5"/>
+              <path d="M552 266 l-4 10 M557 268 l0 11 M562 266 l4 10" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <circle cx="548" cy="222" r="5" fill="var(--robot-blue)"/>
+          </g>
+          <circle cx="566" cy="168" r="6" fill="var(--robot-blue)"/>
+          <!-- cabeza con visor -->
+          <rect x="566" y="100" width="40" height="46" rx="14" fill="var(--robot)" stroke="var(--muted)" stroke-width="1.2"/>
+          <rect x="570" y="114" width="32" height="14" rx="7" fill="var(--ink)"/>
+          <circle cx="580" cy="121" r="2.5" fill="var(--signal)"/>
+          <circle cx="592" cy="121" r="2.5" fill="var(--signal)"/>
+          <rect x="580" y="146" width="12" height="10" fill="var(--muted)" opacity="0.6"/>
+          <!-- sensor CO2 -->
+          <rect x="604" y="184" width="16" height="12" rx="3" fill="var(--surface)" stroke="var(--signal)" stroke-width="1.5"/>
+          <text x="650" y="194" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--muted)">CO₂</text>
+          <line x1="620" y1="190" x2="645" y2="190" stroke="var(--line)" stroke-width="1"/>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Ilustración del concepto: el operador mueve el brazo y el R1 lo repite en la otra sala. En el robot real el retardo buscado es menor a 200 ms.</figcaption>
+  </figure>
+</header>
+
+<section aria-labelledby="obj">
+  <h2 id="obj">Qué queremos lograr</h2>
+  <p>La idea es sacar a una persona de un entorno peligroso sin quitarle el control. El robot no tiene que ser autónomo. Lo central es la teleoperación, y la autonomía se suma por partes.</p>
+  <div class="levels">
+    <div class="level firm">
+      <h3>Lo que se garantiza</h3>
+      <p>Desde otra habitación, el operador ve en el casco lo que ven las cámaras del robot, manipula frascos y tubos, y recibe sobre la imagen la información de cada reactivo y la lectura real de CO₂.</p>
+    </div>
+    <div class="level extra">
+      <h3>Lo que se suma si hay tiempo</h3>
+      <p>Delegar por voz subtareas que el robot aprendió a hacer solo, por ejemplo llevar tubos a la bandeja; ver la temperatura de los recipientes; sentir el contacto en la mano.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="vista">
+  <h2 id="vista">Lo que ve el operador</h2>
+  <p>La imagen del casco no es solo video. Encima de cada frasco aparece qué representa y su pictograma de peligro, y un sensor en el robot avisa si el aire cambia.</p>
+  <figure>
+    <div class="scene scroll wide">
+      <svg viewBox="0 0 744 300" role="img" aria-label="Vista desde el casco: dos frascos sobre una mesada con etiquetas aumentadas, pictograma de peligro y una alerta de CO2">
+        <rect x="24" y="20" width="696" height="260" rx="60" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>
+        <line x1="372" y1="20" x2="372" y2="280" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 6"/>
+        <!-- mesada -->
+        <rect x="70" y="222" width="604" height="12" rx="3" fill="var(--muted)" opacity="0.45"/>
+        <!-- frasco 1 -->
+        <path d="M200 140 h24 v20 l18 52 a6 6 0 0 1 -6 8 h-48 a6 6 0 0 1 -6 -8 l18 -52 z" fill="var(--signal-soft)" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M188 196 h48 l4 14 a6 6 0 0 1 -6 8 h-44 a6 6 0 0 1 -6 -8 z" fill="var(--signal)" opacity="0.55"/>
+        <!-- etiqueta 1 -->
+        <g>
+          <line x1="236" y1="150" x2="270" y2="104" stroke="var(--signal)" stroke-width="1.5"/>
+          <rect x="270" y="64" width="190" height="62" rx="10" fill="var(--surface)" stroke="var(--signal)" stroke-width="1.5"/>
+          <rect x="286" y="82" width="22" height="22" transform="rotate(45 297 93)" fill="var(--surface)" stroke="var(--hazard)" stroke-width="2.5"/>
+          <path d="M289 100 l8 -6 l8 6 M297 84 v8" stroke="var(--ink)" stroke-width="2" fill="none"/>
+          <text x="324" y="88" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--ink)">HCl 1 M</text>
+          <text x="324" y="108" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="var(--muted)">Corrosivo (GHS05)</text>
+        </g>
+        <!-- tubo / gradilla -->
+        <rect x="470" y="186" width="110" height="36" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="490" y="150" width="12" height="56" rx="6" fill="var(--signal-soft)" stroke="var(--ink)" stroke-width="1.2"/>
+        <rect x="519" y="150" width="12" height="56" rx="6" fill="var(--signal-soft)" stroke="var(--ink)" stroke-width="1.2"/>
+        <rect x="548" y="150" width="12" height="56" rx="6" fill="var(--signal-soft)" stroke="var(--ink)" stroke-width="1.2"/>
+        <g>
+          <line x1="525" y1="148" x2="545" y2="118" stroke="var(--signal)" stroke-width="1.5"/>
+          <rect x="520" y="70" width="170" height="48" rx="10" fill="var(--surface)" stroke="var(--signal)" stroke-width="1.5"/>
+          <text x="536" y="91" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--ink)">Muestra B-12</text>
+          <text x="536" y="109" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="var(--muted)">Riesgo biológico, nivel 2</text>
+        </g>
+        <!-- HUD inferior -->
+        <rect x="96" y="244" width="200" height="28" rx="14" fill="var(--surface)" stroke="var(--hazard)" stroke-width="1.5"/>
+        <circle cx="114" cy="258" r="5" fill="var(--hazard)"/>
+        <text x="128" y="263" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--ink)">CO₂ 1.850 ppm, subiendo</text>
+        <rect x="448" y="244" width="200" height="28" rx="14" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="548" y="263" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="var(--muted)">Mano derecha: agarre cerrado</text>
+      </svg>
+    </div>
+    <figcaption>Ilustración de la capa aumentada.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="estructura">
+  <h2 id="estructura">Cómo está armado</h2>
+  <p>Cuatro piezas en una red local aislada, sin internet. Todo se desarrolla primero contra un gemelo digital que expone la misma interfaz que el robot, así casi nadie necesita el R1 real para avanzar.</p>
+  <figure>
+    <div class="scene scroll wide">
+      <svg viewBox="0 0 744 330" role="img" aria-label="Estructura: sala del operador, red local aislada y laboratorio con el R1; abajo la simulación y gemelo digital, conectada con la misma interfaz">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+        </defs>
+        <g font-family="IBM Plex Sans, sans-serif">
+          <!-- operador -->
+          <rect x="24" y="24" width="216" height="168" rx="12" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="42" y="54" font-family="Familjen Grotesk, sans-serif" font-size="17" font-weight="600" fill="var(--ink)">Sala del operador</text>
+          <text x="42" y="84" font-size="13.5" fill="var(--ink)">Casco de realidad virtual</text>
+          <text x="42" y="106" font-size="13.5" fill="var(--ink)">PC con RTX 5070 Ti</text>
+          <text x="42" y="128" font-size="13.5" fill="var(--ink)">Micrófono para órdenes</text>
+          <text x="42" y="150" font-size="13.5" fill="var(--muted)">Vibración en la mano</text>
+          <text x="42" y="172" font-size="12" fill="var(--muted)">(opcional)</text>
+          <!-- red -->
+          <rect x="286" y="62" width="172" height="92" rx="46" fill="var(--signal-soft)" stroke="var(--signal)" stroke-width="2"/>
+          <text x="372" y="98" text-anchor="middle" font-family="Familjen Grotesk, sans-serif" font-size="16" font-weight="600" fill="var(--ink)">Red local aislada</text>
+          <text x="372" y="120" text-anchor="middle" font-size="12.5" fill="var(--ink)">router WiFi 6 y cable</text>
+          <text x="372" y="138" text-anchor="middle" font-size="12.5" fill="var(--muted)">sin internet</text>
+          <!-- lab -->
+          <rect x="504" y="24" width="216" height="168" rx="12" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="522" y="54" font-family="Familjen Grotesk, sans-serif" font-size="17" font-weight="600" fill="var(--ink)">Laboratorio</text>
+          <text x="522" y="84" font-size="13.5" fill="var(--ink)">Unitree R1 EDU</text>
+          <text x="522" y="106" font-size="13.5" fill="var(--ink)">Manos articuladas</text>
+          <text x="522" y="128" font-size="13.5" fill="var(--ink)">Sensor de CO₂ (ESP32)</text>
+          <text x="522" y="150" font-size="13.5" fill="var(--muted)">Cámara térmica</text>
+          <text x="522" y="172" font-size="12" fill="var(--muted)">(si llegamos)</text>
+          <!-- flechas -->
+          <line x1="240" y1="108" x2="284" y2="108" stroke="var(--muted)" stroke-width="1.5" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <line x1="460" y1="108" x2="502" y2="108" stroke="var(--muted)" stroke-width="1.5" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <!-- sim -->
+          <rect x="24" y="236" width="696" height="70" rx="12" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 5"/>
+          <text x="42" y="264" font-family="Familjen Grotesk, sans-serif" font-size="16" font-weight="600" fill="var(--ink)">Simulación y gemelo digital</text>
+          <text x="42" y="288" font-size="13" fill="var(--muted)">R1 y laboratorio en Isaac Lab: se entrena y se prueba acá antes de tocar el robot</text>
+          <path d="M132 192 V234" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ah)"/>
+          <path d="M612 192 V234" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" marker-start="url(#ah)"/>
+          <text x="140" y="220" font-size="12" fill="var(--muted)">misma interfaz</text>
+          <text x="604" y="220" text-anchor="end" font-size="12" fill="var(--muted)">estado de articulaciones</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Las demostraciones grabadas al teleoperar se guardan en formato LeRobot y sirven para entrenar las habilidades que después el robot hace solo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="alcance">
+  <h2 id="alcance">Alcance</h2>
+  <p class="legend">Lo imprescindible es la demo mínima. El resto se suma solo si no pone en riesgo lo anterior.</p>
+  <div class="tiers">
+    <div class="tier must">
+      <h3>Imprescindible</h3>
+      <ul>
+        <li>Simulación y gemelo digital</li>
+        <li>Teleoperación con casco</li>
+        <li>Caminata hasta la mesada</li>
+        <li>Etiquetas aumentadas</li>
+        <li>Sensor de CO₂</li>
+      </ul>
+    </div>
+    <div class="tier want">
+      <h3>Muy deseable</h3>
+      <ul>
+        <li>Una o dos habilidades aprendidas por demostración</li>
+        <li>Órdenes por voz, con un botón como respaldo</li>
+      </ul>
+    </div>
+    <div class="tier maybe">
+      <h3>Si llegamos</h3>
+      <ul>
+        <li>Cámara térmica</li>
+        <li>Vibración al agarrar</li>
+        <li>Varias habilidades encadenadas</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted small">Fuera por ahora: químicos reales, autonomía total y teleoperación por internet.</p>
+</section>
+
+<section aria-labelledby="fases">
+  <h2 id="fases">Cómo avanza</h2>
+  <p>Sin fecha fija: cada fase cierra con un hito medible, y la fecha se pone recién cuando el ensayo completo sale bien de forma repetida.</p>
+  <ol class="phases">
+    <li><b>F0 Relevamiento y factibilidad</b><span>Equipo, entorno y una prueba corta: un brazo del R1 real sigue la mano del casco.</span></li>
+    <li><b>F1 Simulación base</b><span>R1 y laboratorio simulados, operados con el casco.</span></li>
+    <li class="gate"><b>F2 Teleoperación en el robot real</b><span>El punto más riesgoso: la herramienta oficial de Unitree no soporta al R1 y hay que adaptarla. Si no se logra, plan B con brazos réplica.</span></li>
+    <li><b>F3 Teleoperación aumentada</b><span>Etiquetas, pictogramas y CO₂ en el casco.</span></li>
+    <li><b>F4 Autonomía y voz</b><span>Habilidades entrenadas con las demostraciones grabadas.</span></li>
+    <li><b>F5 Integración y guion</b><span>Escenografía y demo de cinco minutos de punta a punta.</span></li>
+    <li><b>F6 Validación</b><span>Veinte corridas, al menos dieciocho sin intervención. Ahí se fija la fecha.</span></li>
+    <li class="opt"><b>En paralelo, opcional: vibración en la mano</b><span>No bloquea ninguna fase.</span></li>
+  </ol>
+</section>
+
+<section aria-labelledby="equipo">
+  <h2 id="equipo">Equipo propuesto</h2>
+  <p>Entre 9 y 13 personas en grupos chicos, con roles fijos de líder técnico, responsable de seguridad del robot y dos operadores.</p>
+  <dl class="team">
+    <div><dt>Coordinación</dt><dd>1 a 2</dd><span class="what">Plan, compras, confidencialidad</span></div>
+    <div><dt>Simulación y gemelo</dt><dd>2 a 3</dd><span class="what">Modelo del R1 y del laboratorio</span></div>
+    <div><dt>Teleoperación y control</dt><dd>2 a 3</dd><span class="what">Adaptar la teleoperación al R1, red, seguridad</span></div>
+    <div><dt>Percepción y sensores</dt><dd>2 a 3</dd><span class="what">Capa aumentada, CO₂, térmica, vibración</span></div>
+    <div><dt>Autonomía y voz</dt><dd>2</dd><span class="what">Datos, entrenamiento, reconocimiento de voz</span></div>
+    <div><dt>Escenografía</dt><dd>1 a 2</dd><span class="what">Laboratorio de utilería y guion</span></div>
+  </dl>
+</section>
+
+<section aria-labelledby="papers">
+  <h2 id="papers">En qué nos basamos</h2>
+  <ul class="refs">
+    <li class="base">
+      <a href="https://arxiv.org/abs/2610.00718">Toward Humanoid Robots in Construction</a>
+      <span class="why">UC Irvine, 2026. Un Unitree G1 teleoperado con Meta Quest 3 y xr_teleoperate, con datos en LeRobot. Es el punto de partida: muestra qué funciona y qué falla (agarres inestables, motores que se recalientan).</span>
+    </li>
+    <li>
+      <a href="https://arxiv.org/abs/2407.01512">Open-TeleVision</a>
+      <span class="why">Teleoperación inmersiva con visión estéreo en el casco; la base técnica de xr_teleoperate.</span>
+    </li>
+    <li>
+      <a href="https://arxiv.org/abs/2407.03162">Bunny-VisionPro</a>
+      <span class="why">Teleoperación bimanual con manos diestras y retroalimentación háptica.</span>
+    </li>
+    <li>
+      <a href="https://arxiv.org/abs/2304.13705">ACT / ALOHA</a> y <a href="https://arxiv.org/abs/2401.02117">Mobile ALOHA</a>
+      <span class="why">Cómo pasar de demostraciones teleoperadas a habilidades autónomas con pocas decenas de ejemplos.</span>
+    </li>
+    <li>
+      <a href="https://arxiv.org/abs/2606.31037">Labimus</a>
+      <span class="why">Robots en laboratorios de química y biología: el escenario que queremos reproducir.</span>
+    </li>
+    <li>
+      <a href="https://arxiv.org/abs/2309.13037">GELLO</a>
+      <span class="why">Brazos réplica de bajo costo: el plan B si la teleoperación con casco no funciona en el R1.</span>
+    </li>
+    <li>
+      <a href="https://github.com/unitreerobotics/xr_teleoperate">xr_teleoperate</a> y <a href="https://github.com/huggingface/lerobot">LeRobot</a>
+      <span class="why">El software de partida para teleoperar y para grabar y entrenar.</span>
+    </li>
+  </ul>
+</section>
+
+<section aria-labelledby="abierto">
+  <h2 id="abierto">Lo que todavía no sabemos</h2>
+  <ul class="open">
+    <li>El modelo exacto del casco de realidad virtual.</li>
+    <li>La versión exacta del R1: qué manos tiene y si tienen sensores táctiles.</li>
+    <li>Si Unitree da soporte al R1 en xr_teleoperate o hay que adaptarlo desde cero.</li>
+    <li>Cuántas personas se suman y con cuántas horas por semana.</li>
+  </ul>
+</section>
+
+</div>
