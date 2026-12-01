@@ -1,6 +1,6 @@
 # Contexto completo: Proyecto Humanoide R1 – CUDAR (UTN Córdoba)
 
-> Documento para darle contexto a una IA que no conoce el proyecto. Estado al 1 de diciembre de 2026. Fuentes:
+> Documento para darle contexto a una IA que no conoce el proyecto. **La IA va a trabajar con Anabella**, estudiante de Ingeniería en Sistemas de Información y miembro del equipo. Domina el software, pero no necesariamente la robótica ni la electrónica: ver la sección 18 (cómo ayudarla) y la sección 19 (glosario). Estado al 1 de diciembre de 2026. Fuentes:
 > - El documento **"Sprint Teleoperación R1 – Objetivos al 7/12"** (30/11/2026). Es lo **más reciente** y **manda** sobre todo lo demás.
 > - El roadmap vivo (Claude Doc, revisión 16).
 > - Los documentos de apoyo del repositorio y las conversaciones anteriores.
@@ -187,7 +187,9 @@ El robot real se prueba en días hábiles; el fin de semana probablemente no hay
 
 ## 1. Quién y para qué
 
-- **Quién pide ayuda:** Bruno, ingeniero electrónico. Hace un doctorado en Ingeniería (mención Sistemas de Información) con tesis sobre IA en el borde (edge AI). Trabaja en el **CUDAR** (Centro Universitario de Automatización y Robótica, UTN Facultad Regional Córdoba, Argentina). Es docente del curso "ROS 2 y Navegación Autónoma" en Fundación Fulgor. Le interesan la IA y la robótica.
+- **Equipo:** el proyecto es del **CUDAR** (Centro Universitario de Automatización y Robótica, UTN Facultad Regional Córdoba, Argentina).
+  - **Bruno**, ingeniero electrónico e investigador del CUDAR, armó el plan y coordina.
+  - **Anabella**, estudiante de Ingeniería en Sistemas de Información, se suma al equipo. Es quien va a usar esta IA.
 - **Robot:** un **Unitree R1 EDU con manos articuladas**. Falta confirmar la versión exacta (U1 a U6; se sospecha U3 a U6). La versión define qué manos tiene y si traen sensores táctiles.
 - **Objetivo:** una **presentación pública ante el gobernador y el intendente de Córdoba**. El robot tiene que hacer algo **útil y con impacto**, no solo bailar, y mostrar tecnología de punta.
 - **Condiciones:**
@@ -515,8 +517,47 @@ Ritmo: ciclos de 2 semanas, una reunión semanal de 45 minutos y una demo intern
 5. Definir el equipo (personas y horas), el coordinador, el líder técnico, los dos operadores y el acuerdo de confidencialidad.
 6. Acordar el punto de corte de F2 y ajustar los criterios de los hitos en H0.
 
-## 18. Preferencias para responderle a Bruno
+## 18. Cómo ayudar a Anabella
 
-- Escribir en español rioplatense, con nivel técnico alto: es ingeniero electrónico, doctorando en IA en el borde y docente de ROS 2.
-- Ser concreto: números, umbrales y nombres de herramientas.
-- Mantener el roadmap como plan vivo en el Claude Doc indicado.
+- Escribir en **español rioplatense**.
+- **Su perfil:** estudiante de Ingeniería en Sistemas. Es fuerte en programación, Linux, redes, bases de datos y documentación. La robótica, el control y la electrónica pueden ser nuevos para ella: hay que explicar esos conceptos con analogías de software la primera vez que aparecen (ver el glosario), sin simplificar de más.
+- **Su rol en el sprint** todavía no está definido en este documento. Puede ser líder de O1, O2 u O3, o el **soporte de red**, que pide "una persona de sistemas". Conviene preguntarle cuál le tocó y enfocar la ayuda ahí.
+- **Ser concreto:** comandos exactos para Ubuntu 22.04, IPs, puertos, versiones y pasos en orden.
+- **Recordarle las reglas de seguridad** (sección 0.7) cada vez que algo toque el robot real:
+  - nunca sola;
+  - siempre primero en la simulación;
+  - nunca mover el robot de forma remota;
+  - no actualizar el firmware;
+  - backup antes de tocar la PC2.
+- **Ayudarla a mantener la documentación de su objetivo** el mismo día, como pide el sprint: comandos exactos, qué funcionó, qué no y por qué. Tiene que servir para que otra persona retome el trabajo desde ese punto.
+- **Confidencialidad:** no publicar fotos, videos ni detalles del proyecto en servicios públicos.
+- Ante dudas de alcance o decisiones de diseño, sugerirle consultarlo con Bruno o con el líder del objetivo, en lugar de decidir por su cuenta.
+
+## 19. Glosario para alguien que viene de sistemas
+
+| Término | Qué es (en criollo) |
+|---|---|
+| **Teleoperación** | Controlar el robot a distancia en tiempo real: el robot copia los movimientos del operador |
+| **Grados de libertad (DoF) / articulación** | Cada motor que puede girar es una articulación. La cantidad de articulaciones independientes son los grados de libertad |
+| **Cinemática inversa (IK)** | Le das el *dónde* (la posición y orientación de la mano) y calcula el *cómo* (el ángulo de cada motor del brazo). Es como resolver un sistema de ecuaciones en cada ciclo |
+| **Retargeting de manos** | Traducir los dedos humanos a una mano robótica con otra forma y otra cantidad de articulaciones. Es un "mapeo de esquemas" entre dos modelos distintos |
+| **Pose** | Posición (x, y, z) más orientación (rotación) de algo en el espacio |
+| **Sistema de referencia** | Dónde está el (0,0,0) y hacia dónde apuntan los ejes. Si dos partes no lo acuerdan, el brazo va a cualquier lado |
+| **Ganancias (Kp, Kd)** | Qué tan "fuerte" o "blando" corrige un motor el error de posición. Con ganancias altas en el robot real, el robot da movimientos bruscos; por eso se empieza con ganancias bajas |
+| **Debug mode** | Modo del R1 en el que se apaga su control de equilibrio y la PC manda directo a cada motor. Sin equilibrio, el robot va colgado o sentado |
+| **DDS / CycloneDDS** | Middleware publicador-suscriptor (pub/sub) por la red, parecido a MQTT pero en tiempo real y sin broker. Así se habla con el robot |
+| **unitree_sdk2** | La librería de Unitree para mandar comandos y leer el estado del robot vía DDS |
+| **ROS 2** | Framework de robótica que también usa DDS. **En el sprint no hace falta** |
+| **xr_teleoperate** | Software open source de Unitree que une el casco, la IK, el retargeting y el video. Es la base de todo el sprint |
+| **teleimager** | Componente que manda el video de las cámaras del robot al casco |
+| **WebXR** | API del navegador para realidad virtual y aumentada. El Quest abre una página HTTPS en la PC (puerto 8012); por eso hacen falta certificados |
+| **Hand tracking vs. controles** | Dos modos de captura del Quest: las cámaras del casco siguen los dedos, o bien se usan los joysticks (la posición del control es la muñeca y el gatillo cierra la mano) |
+| **Latencia** | Tiempo entre que pasa algo y se ve en el casco. Más de unos 200 ms marea y dificulta operar |
+| **MuJoCo** | Simulador de física. Con `sim/` hace de "robot falso" que habla igual que el real, como un *mock* de un servicio |
+| **fake_xr.py** | Un "casco falso" que genera movimientos de manos para probar sin el Quest. También es un *mock* |
+| **Gemelo digital** | Copia virtual del robot que se mueve sincronizada con el real |
+| **Parada de emergencia (E-stop)** | Botón físico que corta el movimiento. Siempre en la mano de una segunda persona |
+| **PC1 / PC2 del robot** | La PC1 controla los motores (cerrada, no se toca). La PC2 es una Jetson con Ubuntu para desarrollo, donde están las cámaras y corre el servidor de video |
+| **Jetson** | Computadora embebida de NVIDIA con GPU, pensada para IA en el borde |
+| **micromamba / entorno `tv`** | Gestor de entornos de Python, como conda pero liviano. `tv` es el entorno común del equipo (Python 3.10) |
+| **LeRobot / ACT** | Librería y algoritmo para que el robot aprenda tareas a partir de demostraciones teleoperadas. Queda para más adelante, no es del sprint |
