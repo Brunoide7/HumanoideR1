@@ -11,6 +11,8 @@ Se pueden ensayar **sin robot**, en la notebook, con un gemelo MuJoCo que habla 
 | `mover_codo.py` | Oscila los codos ±10° alrededor de la pose actual, con arranque y frenado suaves. En el robot real apaga el control de equilibrio. |
 | `brazo_izquierdo.py` | Activa el brazo izquierdo (control de posición) y lo mueve con el teclado, articulación por articulación; el resto en damping. |
 | `modo_seguro.py` | Pone el robot en torque cero (`cero`) o damping (`damp`), por el servicio de Unitree o por bajo nivel (`--bajo-nivel`). El robot no se sostiene: colgado o acostado. |
+| `respaldo_jetson.sh` | Copia a la notebook la info del sistema, el listado de archivos, el home y las configs de Unitree de la Jetson, más los topics y 10 s de estado. Solo lee. |
+| `grabar_estado.py` | Graba `rt/lowstate` a CSV. |
 | `sim_r1.py` | Simulación MuJoCo del R1 "colgado" que publica `rt/lowstate` y escucha `rt/lowcmd`. |
 | `r1_comun.py` | Índices de motor A5/A7 y ganancias (de los ejemplos oficiales). |
 
