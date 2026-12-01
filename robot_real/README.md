@@ -9,6 +9,7 @@ Se pueden ensayar **sin robot**, en la notebook, con un gemelo MuJoCo que habla 
 | `ver_estado.py` | Muestra todo `rt/lowstate`: todas las articulaciones (posición, velocidad, torque, temperatura, voltaje), la IMU y el modo. Solo lee. |
 | `listar_topics.sh` | Lista todos los topics DDS que hay en la red del robot (como `ros2 topic list`). Solo escucha. |
 | `mover_codo.py` | Oscila los codos ±10° alrededor de la pose actual, con arranque y frenado suaves. En el robot real apaga el control de equilibrio. |
+| `brazo_izquierdo.py` | Activa el brazo izquierdo (control de posición) y lo mueve con el teclado, articulación por articulación; el resto en damping. |
 | `modo_seguro.py` | Pone el robot en torque cero (`cero`) o damping (`damp`), por el servicio de Unitree o por bajo nivel (`--bajo-nivel`). El robot no se sostiene: colgado o acostado. |
 | `sim_r1.py` | Simulación MuJoCo del R1 "colgado" que publica `rt/lowstate` y escucha `rt/lowcmd`. |
 | `r1_comun.py` | Índices de motor A5/A7 y ganancias (de los ejemplos oficiales). |
