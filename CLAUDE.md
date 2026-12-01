@@ -12,7 +12,14 @@ Laboratorio químico y biológico (con agua/sustitutos) + teleoperación con rea
 Extras: B1 realidad aumentada con info de reactivos, B3 háptica (pista opcional), B4 sensores en el robot (gases/térmica), B5 de teleoperado a autónomo (datos LeRobot → subtareas), órdenes por voz, simulación/gemelo digital obligatorio antes del robot real.
 
 Paper de referencia: `2610.00718v1.pdf` (teleoperación de un G1 con Quest 3 + pedales, xr_teleoperate, LeRobot).
-Bloqueante: xr_teleoperate oficial no soporta el R1 (sí G1/H1/H1_2/H2) → hay que portarlo.
+~~Bloqueante: xr_teleoperate no soporta el R1~~ → resuelto: desde v1.6 (jul-2026) soporta `--arm R1_A5/R1_A7`.
+
+## Sprint actual (desde 30/11/2026, ≤5 días): Quest 3S teleoperando el R1 en sim → luego robot real
+Todo en `sim/` (ver `sim/README.md`): simulador MuJoCo CPU `r1_sim.py` que habla DDS/teleimager igual que el robot,
+`fake_xr.py` (casco simulado), scripts `setup_env.sh` / `run_*.sh`. Entorno micromamba `tv` en `~/micromamba`.
+Repos de Unitree en `third_party/` (gitignored). Workstation propia: Ryzen 9950X sin GPU dedicada; CUDAR: PC con RTX 5070 Ti.
+Pendiente: probar con la Quest, confirmar variante de brazo (A5/A7) y manos del R1 EDU, IP de la PC2 del robot.
+Seguridad: R1_A7/A5 no soportan motion mode → debug mode → robot colgado/sentado.
 
 ## Roadmap
 Claude Doc: https://claude.ai/artifact/M2Hrf3j7pysFizJGhT32p4 (actualizar ese doc, no crear otro).
