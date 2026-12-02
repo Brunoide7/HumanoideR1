@@ -78,6 +78,10 @@ bash sim/run_fake_demo.sh reach --a5
 
 Las poses se editan en `o2_brazos/poses_o2.yaml`: posición en metros y, opcionalmente, orientación en grados.
 
+### Problemas conocidos
+
+- **`WARNING [Teleimager] head_camera produced no new frame for 0.5s`, repetido.** La PC no llega a renderizar la cámara de cabeza a 30 fps (habitual con gráficos integrados, o con la IK corriendo al mismo tiempo). **No afecta a los brazos:** van por DDS, aparte del video. Para O2 conviene usar el simulador sin cámara (`bash sim/run_sim.sh --arm A5 --no-camera`). Si hace falta la cámara: `--eye 240x320 --fps 15`. Si `glxinfo -B` muestra `llvmpipe`, la PC renderiza con la CPU: usar la PC del CUDAR para las demos con cámara.
+
 ---
 
 ## Qué hace `alcanzar_poses.py`
