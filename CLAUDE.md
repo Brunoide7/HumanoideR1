@@ -22,6 +22,7 @@ Autonomía: primera de "muy deseable", con botón si falla la voz. En el evento 
 
 ## Estado (dic 2026)
 - Conexión al robot real lograda desde notebook Ubuntu 24.04 (adaptador `enx7cc2c6437ca0`, IP 192.168.123.222; Jetson 192.168.123.164).
+- Robot (del respaldo 2026-12-01): brazos **A5** (motores 20,21,27,28 vacíos), cintura roll+yaw (12,13), cabeza (29,30), manos **Dex3** (`rt/lf/dex3/*/state`). Jetson Orin NX 16 GB, JetPack 5.1.1 (L4T 35.3.1), Ubuntu 20.04, ROS 2 Foxy + Noetic, 430 GB libres; en el home solo `unitree_sdk2` (no hay xr_teleoperate ni teleimager). Existe `rt/arm_sdk` (modo movimiento: brazos/cintura/cabeza con el equilibrio de Unitree activo; en R1 `mode_pr` = peso 0–100). Cámaras: USB "Abham Image" (/dev/video2) y loopback de profundidad; topic `rt/frontvideostream`.
 - Scripts en `robot_real/` (ver `robot_real/README.md` y `robot_real/CONEXION_JETSON.md`).
 - Respaldo de la Jetson tomado con `respaldo_jetson.sh` (queda en la notebook, `~/r1_respaldo/`; no subir `archivos/` al repo: puede tener claves).
 

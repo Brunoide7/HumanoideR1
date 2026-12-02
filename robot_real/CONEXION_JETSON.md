@@ -9,7 +9,7 @@ Guía para conectarse al humanoide Unitree R1 EDU desde una notebook con Ubuntu 
 | Notebook | `192.168.123.222/24` | IP fija, sin gateway |
 | Jetson (PC2, desarrollo) | `192.168.123.164` | Usuario `unitree`; clave: completar (`____`) |
 | Placa de control de movimiento | `192.168.123.161` | De Unitree, no se toca |
-| Variante de brazo | A5 / A7 | completar (`__`) |
+| Variante de brazo | **A5** | Confirmado con el respaldo; usar `--arm A5` |
 
 - Middleware: DDS (CycloneDDS 0.10.x), dominio 0. Topics principales: `rt/lowstate` (estado) y `rt/lowcmd` (comandos).
 - Interfaz de red de la notebook (adaptador USB): `enx7cc2c6437ca0`. En otra PC, verla con `ip -br link`.
