@@ -14,8 +14,13 @@ SDK_COMMIT=814556d15970dd2ecf1c9984e845ca02ab07e206
 
 echo "== 1/5 micromamba"
 if [ ! -x "$MM" ]; then
-  mkdir -p "$HOME/.local"
-  curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj -C "$HOME/.local" bin/micromamba
+  mkdir -p "$HOME/.local/bin"
+  # Fuente oficial; si falla (red o proxy), el binario publicado en GitHub.
+  if ! curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C "$HOME/.local" bin/micromamba 2>/dev/null; then
+    echo "   micro.mamba.pm no respondió: bajando micromamba desde GitHub"
+    curl -fsSL -o "$MM" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
+    chmod +x "$MM"
+  fi
 fi
 
 echo "== 2/5 repos de Unitree"

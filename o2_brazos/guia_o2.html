@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brazos del R1 – Guía O2</title>
+<meta name="description" content="Cómo instalar, simular y correr en el robot real el control de brazos del Unitree R1 A5 (objetivo O2 del sprint de teleoperación).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --papel:#E9EDF0; --hoja:#F6F8F9; --tinta:#172433; --acero:#56657A; --linea:#C9D1D8;
+  --sim:#127A7A; --sim-suave:#D5ECEA; --real:#E8A317; --real-suave:#FBEFD2; --alto:#C62F2B;
+  --codigo-bg:#1C2B3A; --codigo-tx:#E4ECF2;
+  --sans:"Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --papel:#111A22; --hoja:#16212B; --tinta:#E3E9EE; --acero:#9AA8B6; --linea:#2B3A48;
+    --sim:#3FB8B4; --sim-suave:#123234; --real:#F2B53A; --real-suave:#3A2D10; --alto:#F06A63;
+    --codigo-bg:#0C141B; --codigo-tx:#DDE6EE; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --papel:#111A22; --hoja:#16212B; --tinta:#E3E9EE; --acero:#9AA8B6; --linea:#2B3A48;
+  --sim:#3FB8B4; --sim-suave:#123234; --real:#F2B53A; --real-suave:#3A2D10; --alto:#F06A63;
+  --codigo-bg:#0C141B; --codigo-tx:#DDE6EE; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:var(--sans);font-size:17px;line-height:1.6;
+  font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--sim);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--sim);outline-offset:3px;border-radius:4px}
+code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.86em;background:var(--hoja);border:1px solid var(--linea);padding:.05em .35em;border-radius:4px}
+h1,h2,h3{font-family:var(--sans);line-height:1.1;margin:0}
+h2{font-size:clamp(1.7rem,3.2vw,2.35rem);font-weight:800;font-variation-settings:"wdth" 118;letter-spacing:-.01em;margin-bottom:.7rem}
+h3{font-size:1.18rem;font-weight:700;font-variation-settings:"wdth" 108;margin:2rem 0 .5rem}
+p{margin:.7rem 0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* ---------- Portada ---------- */
+.portada{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding:56px 0 36px}
+.portada h1{font-size:clamp(2.6rem,6.4vw,5.2rem);font-weight:900;font-variation-settings:"wdth" 125;letter-spacing:-.025em;line-height:.95}
+.portada h1 span{display:block;font-weight:300;font-variation-settings:"wdth" 70;letter-spacing:0;color:var(--acero);font-size:.46em;margin-top:.5em;line-height:1.15}
+.portada .bajada{max-width:46ch;font-size:1.08rem;margin-top:1.3rem}
+.mundos{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.4rem}
+.mundo{display:flex;align-items:center;gap:8px;font-size:.92rem;padding:6px 12px 6px 8px;border-radius:999px;background:var(--hoja);border:1px solid var(--linea)}
+.mundo i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.mundo.s i{background:var(--sim)} .mundo.r i{background:repeating-linear-gradient(135deg,var(--real) 0 4px,var(--tinta) 4px 8px)}
+
+.escena{background:var(--hoja);border:1px solid var(--linea);border-radius:18px;padding:14px 14px 10px}
+.escena svg{width:100%;height:auto;display:block}
+.lectura{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 6px 0;flex-wrap:wrap}
+.lectura strong{font-size:1.25rem;font-weight:800;font-variation-settings:"wdth" 112}
+.lectura small{color:var(--acero);font-size:.9rem}
+.poses{display:flex;gap:6px;flex-wrap:wrap;padding:10px 6px 4px}
+.poses button{font:inherit;font-size:.85rem;padding:4px 10px;border-radius:999px;border:1px solid var(--linea);background:transparent;color:var(--tinta);cursor:pointer}
+.poses button[aria-pressed="true"]{background:var(--sim);border-color:var(--sim);color:#fff}
+
+/* ---------- Cuerpo ---------- */
+.cuerpo{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding-bottom:80px}
+nav.indice{position:sticky;top:20px;align-self:start;font-size:.93rem}
+nav.indice ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--linea)}
+nav.indice li a{display:block;padding:5px 0 5px 14px;margin-left:-2px;border-left:2px solid transparent;text-decoration:none;color:var(--acero)}
+nav.indice li a:hover{color:var(--tinta)}
+nav.indice li a.activo{color:var(--tinta);border-left-color:var(--sim);font-weight:600}
+nav.indice li.r a.activo{border-left-color:var(--real)}
+nav.indice .tema{margin-top:18px;font:inherit;font-size:.85rem;background:none;border:1px solid var(--linea);color:var(--acero);border-radius:999px;padding:4px 12px;cursor:pointer}
+main section{max-width:74ch;padding-top:40px;scroll-margin-top:10px}
+main section + section{border-top:1px solid var(--linea);margin-top:40px}
+.lead{font-size:1.08rem;color:var(--acero)}
+
+/* Secciones del robot real: franja de seguridad a la izquierda */
+section.real{position:relative;padding-left:22px}
+section.real::before{content:"";position:absolute;left:0;top:40px;bottom:0;width:6px;border-radius:3px;
+  background:repeating-linear-gradient(135deg,var(--real) 0 10px,var(--tinta) 10px 20px)}
+
+/* Pasos (secuencias reales) */
+ol.pasos{list-style:none;counter-reset:p;padding:0;margin:1.2rem 0}
+ol.pasos > li{counter-increment:p;position:relative;padding:0 0 1.3rem 52px}
+ol.pasos > li::before{content:counter(p);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;
+  display:grid;place-items:center;font-weight:800;font-variation-settings:"wdth" 112;background:var(--sim);color:#fff}
+ol.pasos > li:not(:last-child)::after{content:"";position:absolute;left:16px;top:36px;bottom:4px;width:2px;background:var(--linea)}
+section.real ol.pasos > li::before{background:var(--real);color:#172433}
+ol.pasos h4{margin:0 0 .25rem;font-size:1.05rem;font-weight:700}
+ol.pasos p{margin:.3rem 0}
+
+/* Comandos */
+.cmd{position:relative;margin:.6rem 0}
+.cmd pre{margin:0;background:var(--codigo-bg);color:var(--codigo-tx);font-family:var(--mono);font-size:.84rem;line-height:1.55;
+  padding:12px 84px 12px 14px;border-radius:10px;overflow-x:auto;white-space:pre}
+.cmd button{position:absolute;top:7px;right:7px;font:inherit;font-size:.78rem;padding:3px 10px;border-radius:6px;border:1px solid #3B4E60;
+  background:#24384B;color:#E4ECF2;cursor:pointer}
+.cmd button.ok{background:var(--sim);border-color:var(--sim)}
+.cmd .com{color:#8FA6B8}
+
+/* Avisos */
+.aviso{border-radius:12px;padding:12px 16px;margin:1rem 0;border:1px solid var(--linea);background:var(--hoja)}
+.aviso.sim{border-color:var(--sim);background:var(--sim-suave)}
+.aviso.real{border-color:var(--real);background:var(--real-suave)}
+.aviso.alto{border-color:var(--alto)}
+.aviso b:first-child{display:block;margin-bottom:.15rem}
+
+/* Tablas */
+.tabla{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font-weight:700;font-variation-settings:"wdth" 108;color:var(--acero)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Selector sim / real */
+.selector{display:inline-flex;border:1px solid var(--linea);border-radius:999px;padding:3px;background:var(--hoja);margin:.6rem 0}
+.selector button{font:inherit;font-size:.92rem;border:0;background:transparent;color:var(--acero);padding:6px 16px;border-radius:999px;cursor:pointer}
+.selector button[aria-pressed="true"][data-m="sim"]{background:var(--sim);color:#fff}
+.selector button[aria-pressed="true"][data-m="real"]{background:var(--real);color:#172433}
+.comparar [data-m]{display:none}
+.comparar.sim [data-m="sim"], .comparar.real [data-m="real"]{display:block}
+.bandera{font-family:var(--mono);font-weight:600;padding:0 .2em;border-radius:3px;transition:background .3s}
+.comparar.sim .bandera{background:rgba(63,184,180,.25)} .comparar.real .bandera{background:rgba(242,181,58,.35)}
+
+figure{margin:1.4rem 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:.88rem;color:var(--acero);margin-top:.4rem}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+details{border:1px solid var(--linea);border-radius:10px;padding:8px 14px;margin:.6rem 0;background:var(--hoja)}
+details summary{cursor:pointer;font-weight:600}
+.pie{color:var(--acero);font-size:.88rem;padding:24px 0 48px;border-top:1px solid var(--linea)}
+
+@media (max-width:900px){
+  .portada{grid-template-columns:minmax(0,1fr);padding-top:32px}
+  .cuerpo{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.indice{position:static;margin-bottom:8px}
+  nav.indice ol{display:flex;flex-wrap:wrap;gap:4px 14px;border:0}
+  nav.indice li a{padding:2px 0;border:0;margin:0}
+  .dos{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){ .wrap{padding:0 16px} body{font-size:16px} section.real{padding-left:16px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="portada">
+  <div>
+    <h1>Brazos del R1<span>del gemelo digital al robot real, con el mismo código</span></h1>
+    <p class="bajada">Guía del objetivo O2 (brazos y torso). Seguila en orden: instalás una vez, simulás las 3 poses en tu PC y, cuando sale bien, cambiás una sola opción para correrlo en el robot.</p>
+    <div class="mundos" aria-label="Código de colores de esta guía">
+      <span class="mundo s"><i></i>Simulación: no hay riesgo</span>
+      <span class="mundo r"><i></i>Robot real: se mueven motores</span>
+    </div>
+  </div>
+  <div class="escena">
+    <svg id="brazo" viewBox="0 0 440 300" role="img" aria-labelledby="brazo-t">
+      <title id="brazo-t">Esquema lateral del R1 frente a la mesa moviendo el brazo entre la pose colgada y las 3 poses del script</title>
+      <defs>
+        <pattern id="piso" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="10" stroke="var(--linea)" stroke-width="3"/></pattern>
+      </defs>
+      <rect x="0" y="282" width="440" height="18" fill="url(#piso)"/>
+      <!-- mesa -->
+      <rect x="226" y="188" width="200" height="9" rx="2" fill="var(--acero)" opacity=".55"/>
+      <rect x="236" y="197" width="6" height="85" fill="var(--acero)" opacity=".4"/>
+      <rect x="410" y="197" width="6" height="85" fill="var(--acero)" opacity=".4"/>
+      <rect x="262" y="160" width="20" height="28" rx="3" fill="none" stroke="var(--sim)" stroke-width="2" opacity=".7"/>
+      <rect x="264" y="172" width="16" height="14" rx="2" fill="var(--sim)" opacity=".25"/>
+      <!-- cuerpo -->
+      <rect x="92" y="62" width="62" height="116" rx="22" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="2.5"/>
+      <circle cx="122" cy="38" r="22" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="2.5"/>
+      <rect x="128" y="30" width="18" height="10" rx="4" fill="var(--tinta)"/>
+      <rect x="104" y="178" width="38" height="104" rx="12" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="2.5"/>
+      <!-- objetivo y estela -->
+      <path id="estela" fill="none" stroke="var(--sim)" stroke-width="2" stroke-dasharray="3 5" opacity=".7"/>
+      <g id="objetivo"><circle r="9" fill="none" stroke="var(--sim)" stroke-width="2"/><line x1="-14" y1="0" x2="14" y2="0" stroke="var(--sim)" stroke-width="1.5"/><line x1="0" y1="-14" x2="0" y2="14" stroke="var(--sim)" stroke-width="1.5"/></g>
+      <!-- brazo -->
+      <line id="b1" stroke="var(--tinta)" stroke-width="13" stroke-linecap="round"/>
+      <line id="b2" stroke="var(--tinta)" stroke-width="11" stroke-linecap="round"/>
+      <circle id="hombro" r="9" fill="var(--sim)"/>
+      <circle id="codo" r="7" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="3"/>
+      <circle id="mano" r="8" fill="var(--sim)"/>
+      <text x="14" y="296" font-size="11" fill="var(--acero)" font-family="Archivo, sans-serif">vista lateral, esquemática (x adelante, z arriba)</text>
+    </svg>
+    <div class="lectura" aria-live="polite">
+      <strong id="pose-nombre">colgado</strong>
+      <small id="pose-dato">pose de arranque del robot real</small>
+    </div>
+    <div class="poses" role="group" aria-label="Ver una pose">
+      <button data-i="0" aria-pressed="true">colgado</button>
+      <button data-i="1" aria-pressed="false">mesa_cerca</button>
+      <button data-i="2" aria-pressed="false">mesa_lejos</button>
+      <button data-i="3" aria-pressed="false">lateral</button>
+      <button id="play" aria-pressed="true">pausar</button>
+    </div>
+  </div>
+</header>
+
+<div class="cuerpo">
+<nav class="indice" aria-label="Índice">
+  <ol>
+    <li><a href="#que">Qué vas a lograr</a></li>
+    <li><a href="#antes">Antes de empezar</a></li>
+    <li><a href="#instalar">Instalar</a></li>
+    <li><a href="#simular">Simular</a></li>
+    <li><a href="#codigo">Qué hace el código</a></li>
+    <li><a href="#resultados">Leer los resultados</a></li>
+    <li><a href="#poses">Cambiar las poses</a></li>
+    <li class="r"><a href="#real">Robot real</a></li>
+    <li class="r"><a href="#parada">Parada de emergencia</a></li>
+    <li><a href="#problemas">Problemas conocidos</a></li>
+    <li><a href="#archivos">Archivos</a></li>
+  </ol>
+  <button class="tema" id="tema" type="button">Cambiar tema</button>
+</nav>
+
+<main>
+
+<section id="que">
+  <h2>Qué vas a lograr</h2>
+  <p class="lead">El script <code>alcanzar_poses.py</code> lleva las dos manos del R1 a 3 posiciones sobre la mesa, mide a dónde llegaron y guarda todo en una tabla. Es el entregable mínimo de O2.</p>
+  <p>Usa la cinemática inversa (IK) y el controlador de brazos <b>oficiales de xr_teleoperate</b>, el mismo código que después va a mover los brazos con el casco. Lo que probás acá es lo que se va a usar en la teleoperación.</p>
+  <figure>
+    <svg viewBox="0 0 720 230" role="img" aria-labelledby="flujo-t">
+      <title id="flujo-t">El script manda comandos por DDS al simulador o al robot, y recibe el estado de los motores</title>
+      <rect x="10" y="30" width="290" height="170" rx="14" fill="var(--hoja)" stroke="var(--linea)" stroke-width="1.5"/>
+      <text x="28" y="60" font-size="16" font-weight="800" fill="var(--tinta)" font-family="Archivo, sans-serif">alcanzar_poses.py</text>
+      <text x="28" y="88" font-size="13.5" fill="var(--acero)" font-family="Archivo, sans-serif">poses_o2.yaml</text>
+      <text x="28" y="110" font-size="13.5" fill="var(--acero)" font-family="Archivo, sans-serif">↓ IK oficial R1_A5_ArmIK</text>
+      <text x="28" y="132" font-size="13.5" fill="var(--acero)" font-family="Archivo, sans-serif">↓ trayectoria suave (mínimo jerk)</text>
+      <text x="28" y="154" font-size="13.5" fill="var(--acero)" font-family="Archivo, sans-serif">↓ controlador oficial R1_A5</text>
+      <text x="28" y="182" font-size="13.5" fill="var(--sim)" font-family="Archivo, sans-serif">monitor de seguridad · registro CSV</text>
+      <path d="M300 92 H 430" stroke="var(--tinta)" stroke-width="2" marker-end="url(#fl)"/>
+      <path d="M430 142 H 300" stroke="var(--tinta)" stroke-width="2" marker-end="url(#fl)"/>
+      <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--tinta)"/></marker></defs>
+      <text x="312" y="82" font-size="13" fill="var(--tinta)" font-family="JetBrains Mono, monospace">rt/lowcmd</text>
+      <text x="312" y="162" font-size="13" fill="var(--tinta)" font-family="JetBrains Mono, monospace">rt/lowstate</text>
+      <text x="324" y="122" font-size="12" fill="var(--acero)" font-family="Archivo, sans-serif">DDS</text>
+      <rect x="440" y="20" width="270" height="88" rx="14" fill="var(--sim-suave)" stroke="var(--sim)" stroke-width="1.5"/>
+      <text x="458" y="50" font-size="15" font-weight="800" fill="var(--tinta)" font-family="Archivo, sans-serif">Simulador r1_sim.py</text>
+      <text x="458" y="72" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">MuJoCo, R1 A5, en tu PC</text>
+      <text x="458" y="93" font-size="13" fill="var(--sim)" font-family="JetBrains Mono, monospace">--sim · dominio DDS 1</text>
+      <rect x="440" y="126" width="270" height="88" rx="14" fill="var(--real-suave)" stroke="var(--real)" stroke-width="1.5"/>
+      <text x="458" y="156" font-size="15" font-weight="800" fill="var(--tinta)" font-family="Archivo, sans-serif">Robot real R1</text>
+      <text x="458" y="178" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">por cable, desde la notebook</text>
+      <text x="458" y="199" font-size="13" fill="var(--tinta)" font-family="JetBrains Mono, monospace">--iface &lt;interfaz&gt; · dominio 0</text>
+    </svg>
+    <figcaption>El simulador habla exactamente igual que el robot: escucha <code>rt/lowcmd</code> y publica <code>rt/lowstate</code> con los mismos mensajes y números de motor. Para el script son intercambiables.</figcaption>
+  </figure>
+</section>
+
+<section id="antes">
+  <h2>Antes de empezar</h2>
+  <div class="tabla"><table>
+    <tr><th>Qué</th><th>Detalle</th></tr>
+    <tr><td>Sistema</td><td>Ubuntu 22.04 o 24.04, con pantalla (el simulador abre una ventana). No hace falta placa de video dedicada ni <code>sudo</code>.</td></tr>
+    <tr><td>Espacio</td><td>Unos 3 GB para el entorno <code>tv</code> y los repos de Unitree.</td></tr>
+    <tr><td>Internet</td><td>Solo para la instalación.</td></tr>
+    <tr><td>Repositorio</td><td>El repo del proyecto clonado (en esta guía, <code>~/humanoide</code>: cambialo por tu ruta).</td></tr>
+    <tr><td>Para el robot real</td><td>Notebook con puerto Ethernet (o adaptador USB-Ethernet) y un cable.</td></tr>
+  </table></div>
+  <div class="aviso sim"><b>Dato del robot que ya está confirmado</b>Nuestro R1 tiene brazos <b>A5</b> (5 articulaciones por brazo) y manos Dex3. Todo en esta guía usa A5.</div>
+</section>
+
+<section id="instalar">
+  <h2>Instalar (una sola vez por PC)</h2>
+  <ol class="pasos">
+    <li>
+      <h4>Traer el repo actualizado</h4>
+      <div class="cmd"><pre>cd ~/humanoide && git pull</pre></div>
+    </li>
+    <li>
+      <h4>Correr el instalador</h4>
+      <p>Instala micromamba en tu carpeta personal, baja <code>xr_teleoperate</code> y el SDK de Unitree en versiones fijas (en <code>third_party/</code>) y crea el entorno <code>tv</code> con Python 3.10, pinocchio, casadi, MuJoCo y teleimager. Tarda entre 5 y 15 minutos.</p>
+      <div class="cmd"><pre>bash sim/setup_env.sh</pre></div>
+      <p>Termina bien cuando ves <code>imports OK, mujoco …</code> y <code>Listo</code>. No toca el Python del sistema.</p>
+    </li>
+    <li>
+      <h4>Comprobar la instalación</h4>
+      <div class="cmd"><pre>~/micromamba/envs/tv/bin/python -c "import mujoco, pinocchio.casadi, unitree_sdk2py; print('entorno tv OK')"</pre></div>
+    </li>
+  </ol>
+  <details><summary>Si falla en el paso “1/5 micromamba”</summary>
+    <p>El instalador prueba la fuente oficial y, si no responde, baja micromamba desde GitHub. Si aun así falla, bajalo a mano y volvé a correr <code>bash sim/setup_env.sh</code>:</p>
+    <div class="cmd"><pre>mkdir -p ~/.local/bin && curl -fsSL -o ~/.local/bin/micromamba https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64 && chmod +x ~/.local/bin/micromamba</pre></div>
+  </details>
+</section>
+
+<section id="simular">
+  <h2>Simular</h2>
+  <p class="lead">Se usan dos terminales: una para el robot virtual y otra para el script. Las dos desde la carpeta del repo.</p>
+  <ol class="pasos">
+    <li>
+      <h4>Terminal 1: el robot virtual</h4>
+      <p>R1 con brazos A5, arrancando con los brazos colgados como el robot real. Abre una ventana con el robot frente a la mesa.</p>
+      <div class="cmd"><pre>cd ~/humanoide && bash sim/run_sim.sh --arm A5 --pose-inicial colgado --no-camera</pre></div>
+    </li>
+    <li>
+      <h4>Terminal 2: las 3 poses</h4>
+      <p>Esperá a que la terminal 1 muestre <code>[r1_sim] t=…</code> y corré:</p>
+      <div class="cmd"><pre>cd ~/humanoide && ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim</pre></div>
+      <p>Vas a ver el brazo subir desde colgado, pasar por <code>mesa_cerca</code>, <code>mesa_lejos</code> y <code>lateral</code>, y volver a colgado. En la terminal aparece una línea por pose con el error en milímetros.</p>
+    </li>
+    <li>
+      <h4>Probar la parada</h4>
+      <p>Mientras se mueve, apretá <code>p</code> (pausa), después <code>c</code> (continúa) y por último <code>x</code> (parada). Es lo mismo que se va a probar en el robot.</p>
+    </li>
+  </ol>
+
+  <h3>Otras formas de correrlo</h3>
+  <div class="tabla"><table>
+    <tr><th>Para</th><th>Comando</th></tr>
+    <tr><td>Ver si las poses son alcanzables, sin mover nada</td><td><code>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim --solo-verificar</code></td></tr>
+    <tr><td>Repetir la secuencia varias veces</td><td><code>… alcanzar_poses.py --sim --ciclos 3</code></td></tr>
+    <tr><td>Probar con la velocidad y ganancias que se van a usar en el real</td><td><code>… alcanzar_poses.py --sim --vel 0.3 --kp-escala 0.5</code></td></tr>
+    <tr><td>Usar otro archivo de poses</td><td><code>… alcanzar_poses.py --sim --poses mis_poses.yaml</code></td></tr>
+    <tr><td>Arrancar con el codo a 90° (cero articular)</td><td><code>bash sim/run_sim.sh --arm A5</code></td></tr>
+    <tr><td>Teleoperación completa con un casco simulado</td><td><code>bash sim/run_fake_demo.sh reach --a5</code></td></tr>
+  </table></div>
+
+  <h3>Opciones del script</h3>
+  <div class="tabla"><table>
+    <tr><th>Opción</th><th>Qué hace</th><th>Por defecto</th></tr>
+    <tr><td><code>--sim</code> / <code>--iface X</code></td><td>Simulación, o robot real por la interfaz de red <code>X</code>. Una de las dos es obligatoria.</td><td>—</td></tr>
+    <tr><td><code>--vel</code></td><td>Velocidad articular máxima, en rad/s.</td><td class="n">0,5 sim · 0,3 real</td></tr>
+    <tr><td><code>--kp-escala</code></td><td>Multiplica las ganancias oficiales (0,2 a 1,0). Más bajo = más blando.</td><td class="n">1,0 sim · 0,5 real</td></tr>
+    <tr><td><code>--timeout</code></td><td>Segundos máximos para llegar a cada pose.</td><td class="n">20</td></tr>
+    <tr><td><code>--tol-llegada</code></td><td>Error articular para considerar que llegó, en grados.</td><td class="n">2</td></tr>
+    <tr><td><code>--tol-ik</code>, <code>--margen</code></td><td>Una pose se descarta si la IK erra más de esto (mm) o queda a menos de este margen de un límite (°).</td><td class="n">25 mm · 5°</td></tr>
+  </table></div>
+</section>
+
+<section id="codigo">
+  <h2>Qué hace el código</h2>
+  <ol class="pasos">
+    <li><h4>Lee las poses</h4><p>De <code>poses_o2.yaml</code>: dónde querés cada mano, en metros, medida desde la cintura del robot.</p></li>
+    <li><h4>Resuelve la IK de todas, antes de mover</h4><p>La IK oficial calcula los 5 ángulos de cada brazo para llegar a esa posición. Si una pose no se alcanza o queda pegada a un límite articular, se descarta y no se manda.</p></li>
+    <li><h4>Toma el controlador oficial, con dos correcciones</h4><p>Arranca sosteniendo la pose en la que esté el robot (el oficial iría a cero de golpe) y limita los saltos del comando. Al iniciar, la cabeza y la cintura van a cero en 3 segundos.</p></li>
+    <li><h4>Mueve con una trayectoria suave</h4><p>Va de una pose a la otra con un perfil de mínimo jerk: arranca y frena suave, sin pasar la velocidad máxima, con compensación de gravedad en cada punto.</p></li>
+    <li><h4>Espera, mide y registra</h4><p>Cuando el brazo llega, se queda quieto 1,5 s, promedia los ángulos medidos y calcula dónde quedó la mano. Al final vuelve a la pose de arranque.</p></li>
+  </ol>
+
+  <figure>
+    <svg viewBox="0 0 720 210" role="img" aria-labelledby="mj-t">
+      <title id="mj-t">Perfil de mínimo jerk: la posición sigue una curva en S y la velocidad una campana con el pico en la mitad</title>
+      <line x1="60" y1="170" x2="690" y2="170" stroke="var(--linea)" stroke-width="1.5"/>
+      <line x1="60" y1="20" x2="60" y2="170" stroke="var(--linea)" stroke-width="1.5"/>
+      <path id="curva-pos" fill="none" stroke="var(--tinta)" stroke-width="3"/>
+      <path id="curva-vel" fill="none" stroke="var(--sim)" stroke-width="3"/>
+      <line x1="60" y1="47" x2="690" y2="47" stroke="var(--real)" stroke-width="1.5" stroke-dasharray="6 5"/>
+      <text x="520" y="40" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">velocidad máxima (--vel)</text>
+      <text x="470" y="80" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">posición</text>
+      <text x="212" y="64" font-size="13" fill="var(--sim)" font-family="Archivo, sans-serif">velocidad</text>
+      <text x="62" y="192" font-size="12" fill="var(--acero)" font-family="Archivo, sans-serif">inicio</text>
+      <text x="652" y="192" font-size="12" fill="var(--acero)" font-family="Archivo, sans-serif">llega</text>
+    </svg>
+    <figcaption>La duración de cada movimiento se calcula para que el pico de velocidad (1,875 veces la velocidad media) no pase <code>--vel</code>.</figcaption>
+  </figure>
+
+  <h3>Cero articular no es brazo colgado</h3>
+  <p>Con todas las articulaciones en 0, el R1 tiene el <b>codo a 90°</b> y la mano adelante, a la altura de la cintura. El robot real arranca con los <b>brazos colgados</b> (codo ≈ 1,3 rad). El script arranca desde donde esté el robot y vuelve ahí, así que funciona desde las dos poses. Por eso conviene simular con <code>--pose-inicial colgado</code>.</p>
+  <div class="dos">
+    <figure>
+      <svg viewBox="0 0 220 170" role="img" aria-label="Cero articular: codo a 90 grados, mano adelante">
+        <rect x="40" y="20" width="44" height="100" rx="16" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="2"/>
+        <line x1="62" y1="42" x2="62" y2="98" stroke="var(--tinta)" stroke-width="10" stroke-linecap="round"/>
+        <line x1="62" y1="98" x2="150" y2="98" stroke="var(--tinta)" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="150" cy="98" r="7" fill="var(--sim)"/>
+        <text x="20" y="150" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">cero: mano (0,33; −0,02) m</text>
+      </svg>
+      <figcaption>Así arranca el simulador sin opciones.</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 220 170" role="img" aria-label="Brazo colgado: mano abajo, al costado">
+        <rect x="40" y="20" width="44" height="100" rx="16" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="2"/>
+        <line x1="62" y1="42" x2="64" y2="98" stroke="var(--tinta)" stroke-width="10" stroke-linecap="round"/>
+        <line x1="64" y1="98" x2="84" y2="138" stroke="var(--tinta)" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="84" cy="138" r="7" fill="var(--real)"/>
+        <text x="20" y="162" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">colgado: mano (0,11; −0,30) m</text>
+      </svg>
+      <figcaption>Así arranca el robot real.</figcaption>
+    </figure>
+  </div>
+
+  <h3>Lo que cambiamos del controlador oficial, y por qué</h3>
+  <div class="tabla"><table>
+    <tr><th>Oficial</th><th>Problema</th><th>En el script</th></tr>
+    <tr><td>Arranca con objetivo = 0</td><td>En el real, los brazos subirían de colgados a 90° de golpe</td><td>Arranca sosteniendo la pose actual</td></tr>
+    <tr><td><code>velocity_limit</code> = 30 rad/s</td><td>No limita la velocidad: limita cuánto se adelanta el comando respecto de lo medido. Si se baja a 0,5, el brazo no se mueve.</td><td>La velocidad la limita la trayectoria (<code>--vel</code>); el parámetro oficial queda en 10 rad/s, como protección contra saltos</td></tr>
+    <tr><td>En simulación desactiva ese límite</td><td>La simulación no probaría lo mismo que el real</td><td>Siempre igual en sim y en real</td></tr>
+  </table></div>
+  <div class="aviso real"><b>Para la integración con el casco</b>La teleoperación oficial (<code>teleop_hand_and_arm.py</code>) tiene el problema de la primera fila: en el robot real, al iniciarla, los brazos suben a 90° de golpe. Antes de usarla en el real hay que aplicar la misma corrección.</div>
+</section>
+
+<section id="resultados">
+  <h2>Leer los resultados</h2>
+  <p>Cada corrida crea una carpeta en <code>o2_brazos/resultados/&lt;fecha&gt;_sim</code> (o <code>_real</code>):</p>
+  <div class="tabla"><table>
+    <tr><th>Archivo</th><th>Contenido</th></tr>
+    <tr><td><code>resumen.md</code></td><td>La tabla lista para pegar en la documentación.</td></tr>
+    <tr><td><code>resultados.csv</code></td><td>Una fila por pose y brazo: pedido, alcanzado, error de posición y de orientación, margen a los límites, tiempo y si llegó.</td></tr>
+    <tr><td><code>serie.csv</code></td><td>Objetivo y medido de las 10 articulaciones a 50 Hz, para graficar.</td></tr>
+  </table></div>
+  <h3>Corrida de referencia (simulación, brazos colgados)</h3>
+  <div class="tabla"><table>
+    <tr><th>Pose</th><th>Pedido (m)</th><th>Alcanzado (m)</th><th>Error</th><th>Orientación</th><th>Tiempo</th></tr>
+    <tr><td>mesa_cerca</td><td class="n">0,300 · 0,250 · 0,000</td><td class="n">0,301 · 0,248 · 0,000</td><td class="n">2,1 mm</td><td class="n">3,8°</td><td class="n">5,2 s</td></tr>
+    <tr><td>mesa_lejos</td><td class="n">0,450 · 0,200 · 0,000</td><td class="n">0,443 · 0,198 · 0,005</td><td class="n">8,9 mm</td><td class="n">6,2°</td><td class="n">2,9 s</td></tr>
+    <tr><td>lateral</td><td class="n">0,200 · 0,350 · 0,000</td><td class="n">0,205 · 0,343 · 0,003</td><td class="n">9,7 mm</td><td class="n">17,2°</td><td class="n">4,3 s</td></tr>
+  </table></div>
+  <p>Brazo izquierdo; el derecho da lo mismo en espejo. Llegaron 6 de 6, con al menos 27° de margen a los límites. El error es casi todo de la IK: con 5 articulaciones, el brazo no puede cumplir a la vez posición y orientación, y la IK prioriza la posición. En la teleoperación, la orientación de la mano del operador se va a seguir solo en parte.</p>
+</section>
+
+<section id="poses">
+  <h2>Cambiar las poses</h2>
+  <p>Las poses están en <code>o2_brazos/poses_o2.yaml</code>. Las coordenadas se miden desde la cintura del robot: <b>x adelante, y a la izquierda, z arriba</b>, en metros. El punto que se controla está 20 cm por delante de la muñeca, donde iría la palma.</p>
+  <div class="cmd"><pre>poses:
+  - nombre: mesa_cerca
+    izq: {pos: [0.30, 0.25, 0.00]}           <span class="com"># el derecho hace el espejo</span>
+  - nombre: girada
+    izq: {pos: [0.35, 0.20, 0.05], rpy: [0, -20, 0]}   <span class="com"># orientación opcional, en grados</span></pre></div>
+  <p>Referencias: con el brazo en cero, la mano está en (0,33; ±0,14; −0,02). En la simulación, la mesa está 12 cm por debajo de la cintura (z = −0,12) y empieza en x = 0,25. Después de cambiar poses, corré primero <code>--solo-verificar</code>.</p>
+</section>
+
+<section id="real" class="real">
+  <h2>Robot real</h2>
+  <p class="lead">Se corre desde tu notebook, conectada al robot por cable. No se instala nada en la Jetson del robot. El script es el mismo: cambia una opción.</p>
+
+  <div class="comparar sim" id="comparar">
+    <div class="selector" role="group" aria-label="Comparar simulación y robot real">
+      <button data-m="sim" aria-pressed="true">Simulación</button>
+      <button data-m="real" aria-pressed="false">Robot real</button>
+    </div>
+    <div class="cmd" data-m="sim"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py <span class="bandera">--sim</span></pre></div>
+    <div class="cmd" data-m="real"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py <span class="bandera">--iface enx7cc2c6437ca0</span></pre></div>
+    <div class="tabla" data-m="sim"><table>
+      <tr><th>Con <code>--sim</code></th></tr>
+      <tr><td>DDS dominio 1: habla con el simulador de tu PC.</td></tr>
+      <tr><td>Velocidad 0,5 rad/s, ganancias × 1,0.</td></tr>
+      <tr><td>No pide confirmación. Al terminar, cierra solo.</td></tr>
+    </table></div>
+    <div class="tabla" data-m="real"><table>
+      <tr><th>Con <code>--iface</code></th></tr>
+      <tr><td>DDS dominio 0 por el cable: habla con el robot.</td></tr>
+      <tr><td>Pide escribir <code>SI</code> y pasa el robot a <b>debug mode</b>: se apaga su control de equilibrio.</td></tr>
+      <tr><td>Velocidad 0,3 rad/s, ganancias × 0,5 (más lento y más blando).</td></tr>
+      <tr><td>Las piernas quedan rígidas donde estén; la cabeza y la cintura van a cero.</td></tr>
+      <tr><td>Al terminar sostiene los brazos hasta que se pone damping y se presiona Enter.</td></tr>
+    </table></div>
+  </div>
+
+  <div class="aviso alto"><b>Reglas que no se negocian</b>Robot <b>colgado</b> (pies sin apoyar) o sentado y sujeto. Una segunda persona con el <b>control remoto</b> en la mano, sin otra tarea. Primero, la misma corrida en simulación ese mismo día. Nunca se mueve el robot en forma remota.</div>
+
+  <h3>Una vez por notebook: la red del robot</h3>
+  <ol class="pasos">
+    <li><h4>Ver el nombre de tu interfaz Ethernet</h4>
+      <div class="cmd"><pre>ip -br link</pre></div>
+      <p>Es la que empieza con <code>en</code> (por ejemplo <code>enp3s0</code>, o <code>enx…</code> si es un adaptador USB). Usala en lugar de <code>enx7cc2c6437ca0</code> en todos los comandos.</p></li>
+    <li><h4>Crear el perfil de red</h4>
+      <div class="cmd"><pre>nmcli con add type ethernet ifname enx7cc2c6437ca0 con-name R1 ipv4.method manual ipv4.addresses 192.168.123.222/24 ipv4.never-default yes ipv6.method disable</pre></div>
+      <p>La notebook queda en la red interna del robot (la Jetson es 192.168.123.164) y el Wi-Fi te sigue dando internet. Si otra notebook se conecta al robot al mismo tiempo, usá otra IP, por ejemplo <code>192.168.123.223</code>.</p></li>
+    <li><h4>Permitir la red del robot en el firewall</h4>
+      <div class="cmd"><pre>sudo ufw allow from 192.168.123.0/24</pre></div></li>
+  </ol>
+
+  <h3>Cada vez</h3>
+  <ol class="pasos">
+    <li><h4>Preparar el robot</h4><p>Batería cargada. Prenderlo y probar el damping con el control remoto. Colgarlo. Despejar alrededor de los brazos (medio metro adelante y a los costados).</p></li>
+    <li><h4>Conectar</h4><p>Primero el cable al puerto de desarrollo del robot, después:</p>
+      <div class="cmd"><pre>nmcli con up R1</pre></div>
+      <div class="cmd"><pre>ping -c 3 192.168.123.164</pre></div></li>
+    <li><h4>Mirar el estado, sin mover nada</h4><p>Temperaturas y códigos de error de todos los motores. Salís con Ctrl+C.</p>
+      <div class="cmd"><pre>~/micromamba/envs/tv/bin/python robot_real/ver_estado.py enx7cc2c6437ca0</pre></div></li>
+    <li><h4>Verificar las poses</h4>
+      <div class="cmd"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --solo-verificar</pre></div></li>
+    <li><h4>Primera corrida, más lenta, probando la parada</h4>
+      <div class="cmd"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --vel 0.2 --kp-escala 0.5</pre></div>
+      <p>Escribí <code>SI</code>. En la primera pose apretá <code>p</code> y después <code>c</code>. En la segunda, <code>x</code>: los brazos se congelan, la otra persona pone damping y vos presionás Enter.</p></li>
+    <li><h4>Corrida completa, filmando</h4>
+      <div class="cmd"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0</pre></div></li>
+    <li><h4>Cerrar</h4><p>Damping con el control remoto, <b>reiniciar el robot</b> (para salir del debug mode) y desactivar la red:</p>
+      <div class="cmd"><pre>nmcli con down R1</pre></div>
+      <p>Copiá la tabla de <code>o2_brazos/resultados/&lt;fecha&gt;_real/resumen.md</code> a <code>O2_brazos.md</code>.</p></li>
+  </ol>
+  <h3>Si el brazo no se comporta como en la simulación</h3>
+  <div class="tabla"><table>
+    <tr><th>Ves</th><th>Hacé</th></tr>
+    <tr><td><code>TIMEOUT</code>, o el brazo cae un poco por el peso</td><td>Subí <code>--kp-escala</code> de a 0,1 (máximo 1,0).</td></tr>
+    <tr><td>Se mueve a los tirones</td><td>Bajá <code>--vel</code>.</td></tr>
+    <tr><td>Error de posición mayor que en la simulación</td><td>Es esperable: hay rozamiento real y la compensación de gravedad es aproximada. El criterio es que llegue sin pasar límites.</td></tr>
+  </table></div>
+</section>
+
+<section id="parada" class="real">
+  <h2>Parada de emergencia</h2>
+  <p>Hay dos niveles. El que manda es el control remoto.</p>
+  <div class="tabla"><table>
+    <tr><th>Qué la dispara</th><th>Qué pasa</th></tr>
+    <tr><td><b>Control remoto: damping</b></td><td>Los motores quedan amortiguados. Es la parada física y la que tiene prioridad.</td></tr>
+    <tr><td>Tecla <code>x</code> o Ctrl+C</td><td>PARADA: los brazos se congelan en la posición actual, sosteniéndose.</td></tr>
+    <tr><td>Tecla <code>p</code> / <code>c</code></td><td>Pausa (congela) / continúa desde donde quedó.</td></tr>
+    <tr><td>Más de 0,5 s sin <code>rt/lowstate</code> (cable desconectado, robot apagado)</td><td>PARADA automática.</td></tr>
+    <tr><td>Una articulación más de 3° fuera de su límite</td><td>PARADA automática.</td></tr>
+    <tr><td>El brazo no sigue al objetivo (más de 30° durante 1,5 s): choque o bloqueo</td><td>PARADA automática.</td></tr>
+  </table></div>
+  <p>Después de cualquier PARADA en el robot real: damping con el control remoto y Enter para cerrar el programa. Se congela en vez de aflojar porque, con el robot colgado, un brazo que se afloja cae.</p>
+</section>
+
+<section id="problemas">
+  <h2>Problemas conocidos</h2>
+  <details><summary>Se repite <code>head_camera produced no new frame for 0.5s</code></summary>
+    <p>La PC no llega a dibujar la cámara de la cabeza a 30 cuadros por segundo. No afecta a los brazos. Para O2 usá <code>--no-camera</code>; si necesitás la cámara, <code>--eye 240x320 --fps 15</code>.</p></details>
+  <details><summary><code>does not match an available interface</code> en el robot real</summary>
+    <p>La interfaz no tiene IP: falta el cable o el <code>nmcli con up R1</code>. El orden es primero el cable, después el perfil.</p></details>
+  <details><summary>El script no recibe nada del robot aunque el ping anda</summary>
+    <p>Firewall: <code>sudo ufw allow from 192.168.123.0/24</code>. O el nombre de la interfaz está mal: revisalo con <code>ip -br link</code>.</p></details>
+  <details><summary>Después de la prueba el robot no responde al control remoto como siempre</summary>
+    <p>Sigue en debug mode. Reinicialo.</p></details>
+  <details><summary>La demo con casco simulado no arranca y aparece <code>Failed to get camera configuration</code></summary>
+    <p>La teleoperación oficial necesita la cámara del simulador. No uses <code>--no-camera</code> con <code>run_fake_demo.sh</code>.</p></details>
+</section>
+
+<section id="archivos">
+  <h2>Archivos</h2>
+  <div class="tabla"><table>
+    <tr><th>Archivo</th><th>Para qué</th></tr>
+    <tr><td><code>o2_brazos/alcanzar_poses.py</code></td><td>El script de las 3 poses (sim y real).</td></tr>
+    <tr><td><code>o2_brazos/poses_o2.yaml</code></td><td>Las poses.</td></tr>
+    <tr><td><code>o2_brazos/O2_brazos.md</code></td><td>Documentación viva del objetivo: estado, articulaciones, resultados, bitácora.</td></tr>
+    <tr><td><code>o2_brazos/guia_o2.html</code></td><td>Esta guía.</td></tr>
+    <tr><td><code>o2_brazos/resultados/</code></td><td>Las corridas. Incluye la de referencia en simulación.</td></tr>
+    <tr><td><code>sim/r1_sim.py</code></td><td>Simulador, ahora con <code>--arm A5</code> y <code>--pose-inicial colgado</code>.</td></tr>
+    <tr><td><code>sim/run_sim.sh</code>, <code>sim/run_fake_demo.sh</code></td><td>Lanzadores; la demo acepta <code>--a5</code>.</td></tr>
+    <tr><td><code>sim/setup_env.sh</code></td><td>Instalador, con respaldo para bajar micromamba desde GitHub.</td></tr>
+    <tr><td><code>robot_real/ver_estado.py</code>, <code>modo_seguro.py</code>, <code>r1_comun.py</code></td><td>Mirar el estado del robot; torque cero o damping por software.</td></tr>
+  </table></div>
+</section>
+
+<p class="pie">Objetivo O2 del sprint de teleoperación del R1 · CUDAR, UTN Córdoba · diciembre de 2026.</p>
+</main>
+</div>
+</div>
+
+<script>
+(function(){
+  /* Tema */
+  var raiz=document.documentElement, bt=document.getElementById('tema');
+  try{var t=localStorage.getItem('guia-o2-tema'); if(t) raiz.setAttribute('data-theme',t);}catch(e){}
+  bt.addEventListener('click',function(){
+    var oscuro = raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var nuevo = oscuro?'light':'dark'; raiz.setAttribute('data-theme',nuevo);
+    try{localStorage.setItem('guia-o2-tema',nuevo);}catch(e){}
+  });
+
+  /* Copiar comandos */
+  document.querySelectorAll('.cmd').forEach(function(c){
+    var b=document.createElement('button'); b.type='button'; b.textContent='Copiar';
+    b.setAttribute('aria-label','Copiar comando'); c.appendChild(b);
+    b.addEventListener('click',function(){
+      var txt=c.querySelector('pre').innerText.replace(/\s+#.*$/gm,'');
+      var hecho=function(){b.textContent='Copiado'; b.classList.add('ok');
+        setTimeout(function(){b.textContent='Copiar'; b.classList.remove('ok');},1600);};
+      try{navigator.clipboard.writeText(txt).then(hecho,function(){});}catch(e){}
+    });
+  });
+
+  /* Selector simulación / robot real */
+  var comp=document.getElementById('comparar');
+  comp.querySelectorAll('.selector button').forEach(function(b){
+    b.addEventListener('click',function(){
+      comp.className='comparar '+b.dataset.m;
+      comp.querySelectorAll('.selector button').forEach(function(o){o.setAttribute('aria-pressed',String(o===b));});
+    });
+  });
+
+  /* Índice activo */
+  var enlaces=[].slice.call(document.querySelectorAll('nav.indice a'));
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){es.forEach(function(e){ if(e.isIntersecting){
+      enlaces.forEach(function(a){a.classList.toggle('activo',a.getAttribute('href')==='#'+e.target.id);});}});},
+      {rootMargin:'-30% 0px -60% 0px'});
+    document.querySelectorAll('main section').forEach(function(s){obs.observe(s);});
+  }
+
+  /* Curvas de mínimo jerk */
+  var mj=function(s){return 10*s*s*s-15*s*s*s*s+6*s*s*s*s*s;};
+  var mjv=function(s){return 30*s*s-60*s*s*s+30*s*s*s*s;};
+  var dp='',dv='';
+  for(var i=0;i<=100;i++){var s=i/100,x=60+630*s;
+    dp+=(i?'L':'M')+x.toFixed(1)+' '+(170-120*mj(s)).toFixed(1);
+    dv+=(i?'L':'M')+x.toFixed(1)+' '+(170-123*mjv(s)/1.875).toFixed(1);}
+  document.getElementById('curva-pos').setAttribute('d',dp);
+  document.getElementById('curva-vel').setAttribute('d',dv);
+
+  /* Brazo animado (esquema 2D: hombro fijo, IK de 2 eslabones) */
+  var HX=122, HY=82, L1=78, L2=96, ESC=260;   // px; ESC = px por metro
+  var poses=[
+    {n:'colgado',   x:0.11, z:-0.30, d:'pose de arranque del robot real'},
+    {n:'mesa_cerca',x:0.30, z:0.00,  d:'pedido 0,300 · 0,250 · 0,000 m · error 2,1 mm'},
+    {n:'mesa_lejos',x:0.45, z:0.00,  d:'pedido 0,450 · 0,200 · 0,000 m · error 8,9 mm'},
+    {n:'lateral',   x:0.20, z:0.00,  d:'pedido 0,200 · 0,350 · 0,000 m · error 9,7 mm'}
+  ];
+  var CINT_Y=178; // cintura en px
+  function aPx(p){return {x:HX+p.x*ESC, y:CINT_Y-p.z*ESC};}
+  function ik(tx,ty){
+    var dx=tx-HX, dy=ty-HY, d=Math.min(Math.hypot(dx,dy), L1+L2-1);
+    var a=Math.atan2(dy,dx), c=(L1*L1+d*d-L2*L2)/(2*L1*d);
+    var b=Math.acos(Math.max(-1,Math.min(1,c)));
+    var th=a+b;  // codo hacia abajo/atrás
+    var ex=HX+L1*Math.cos(th), ey=HY+L1*Math.sin(th);
+    var hx=HX+(dx/Math.hypot(dx,dy))*d, hy=HY+(dy/Math.hypot(dx,dy))*d;
+    return {ex:ex,ey:ey,hx:hx,hy:hy};
+  }
+  var el=function(id){return document.getElementById(id);};
+  function dibujar(px){
+    var r=ik(px.x,px.y);
+    el('hombro').setAttribute('cx',HX); el('hombro').setAttribute('cy',HY);
+    el('b1').setAttribute('x1',HX); el('b1').setAttribute('y1',HY); el('b1').setAttribute('x2',r.ex); el('b1').setAttribute('y2',r.ey);
+    el('b2').setAttribute('x1',r.ex); el('b2').setAttribute('y1',r.ey); el('b2').setAttribute('x2',r.hx); el('b2').setAttribute('y2',r.hy);
+    el('codo').setAttribute('cx',r.ex); el('codo').setAttribute('cy',r.ey);
+    el('mano').setAttribute('cx',r.hx); el('mano').setAttribute('cy',r.hy);
+  }
+  function marcar(i){
+    var t=aPx(poses[i]); el('objetivo').setAttribute('transform','translate('+t.x+' '+t.y+')');
+    el('pose-nombre').textContent=poses[i].n; el('pose-dato').textContent=poses[i].d;
+    document.querySelectorAll('.poses button[data-i]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.i===i));});
+  }
+  var actual=aPx(poses[0]), desde=actual, hacia=actual, t0=0, DUR=1600, QUIETO=1300, idx=0, corriendo=true;
+  var reducir=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var playBtn=el('play');
+  function ir(i,ahora){ idx=i; desde=actual; hacia=aPx(poses[i]); t0=ahora; marcar(i);
+    el('estela').setAttribute('d','M'+desde.x.toFixed(1)+' '+desde.y.toFixed(1)+' L'+hacia.x.toFixed(1)+' '+hacia.y.toFixed(1)); }
+  function cuadro(ahora){
+    var s=Math.min(1,(ahora-t0)/DUR), k=mj(s);
+    actual={x:desde.x+(hacia.x-desde.x)*k, y:desde.y+(hacia.y-desde.y)*k}; dibujar(actual);
+    if(corriendo && ahora-t0>DUR+QUIETO){ ir((idx+1)%poses.length,ahora); }
+    requestAnimationFrame(cuadro);
+  }
+  marcar(0); dibujar(actual);
+  if(reducir){ corriendo=false; playBtn.textContent='reproducir'; playBtn.setAttribute('aria-pressed','false'); DUR=1; }
+  requestAnimationFrame(function(n){t0=n-DUR-QUIETO+400; requestAnimationFrame(cuadro);});
+  document.querySelectorAll('.poses button[data-i]').forEach(function(b){
+    b.addEventListener('click',function(){ corriendo=false; playBtn.textContent='reproducir'; playBtn.setAttribute('aria-pressed','false');
+      ir(+b.dataset.i, performance.now()); });
+  });
+  playBtn.addEventListener('click',function(){
+    corriendo=!corriendo; playBtn.textContent=corriendo?'pausar':'reproducir'; playBtn.setAttribute('aria-pressed',String(corriendo));
+    if(corriendo){ if(reducir) DUR=1600; t0=performance.now()-DUR-QUIETO; }
+  });
+})();
+</script>
+</body>
+</html>
