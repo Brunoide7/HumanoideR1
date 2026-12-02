@@ -1,0 +1,6 @@
+third_party/
+.venv/
+__pycache__/
+*.pem
+.r1_a7_mujoco.urdf
+MUJOCO_LOG.TXT

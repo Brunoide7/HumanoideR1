@@ -12,7 +12,15 @@ Laboratorio químico y biológico (con agua/sustitutos) + teleoperación con rea
 Extras: B1 realidad aumentada con info de reactivos, B3 háptica (pista opcional), B4 sensores en el robot (gases/térmica), B5 de teleoperado a autónomo (datos LeRobot → subtareas), órdenes por voz, simulación/gemelo digital obligatorio antes del robot real.
 
 Paper de referencia: `2610.00718v1.pdf` (teleoperación de un G1 con Quest 3 + pedales, xr_teleoperate, LeRobot).
-xr_teleoperate oficial YA soporta el R1 (`--arm R1_A5` / `R1_A7`); el SDK Python trae ejemplos `example/r1`. Ya no hay que portarlo.
+xr_teleoperate oficial YA soporta el R1 desde v1.6 (`--arm R1_A5` / `R1_A7`); el SDK Python trae ejemplos `example/r1`. Ya no hay que portarlo.
+
+## Sprint actual (30/11 → 7/12/2026): 3 objetivos (O1 casco, O2 brazos y torso, O3 manos)
+Doc del sprint: "Sprint Teleoperación R1 – Objetivos al 7/12". El usuario y Anabella lideran **O2 – Brazos y torso** (único foco).
+Todo en `sim/` (ver `sim/README.md`): simulador MuJoCo CPU `r1_sim.py` que habla DDS/teleimager igual que el robot,
+`fake_xr.py` (casco simulado), scripts `setup_env.sh` / `run_*.sh`. Entorno micromamba `tv` en `~/micromamba`.
+Repos de Unitree en `third_party/` (gitignored). CUDAR: PC con RTX 5070 Ti.
+Trabajo de O2 en `o2_brazos/` (ver `o2_brazos/O2_brazos.md`).
+Seguridad: en el sprint se usa debug mode (`rt/lowcmd`) → robot colgado/sentado. (El robot sí publica `rt/arm_sdk` y xr_teleoperate R1_A5 tiene `--motion`: evaluar después del sprint.)
 
 ## Roadmap
 Claude Doc: https://claude.ai/artifact/M2Hrf3j7pysFizJGhT32p4 (actualizar ese doc, no crear otro).
