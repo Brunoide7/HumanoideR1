@@ -45,7 +45,7 @@ bash sim/setup_env.sh          # una vez por PC (sin sudo): micromamba, repos fi
 bash sim/run_fake_demo.sh reach      # o: wave / idle
 bash sim/run_fake_demo.sh reach --a5 # con brazos A5, como nuestro R1 (confirmado el 1/12)
 ```
-El simulador acepta `--arm A5` (`bash sim/run_sim.sh --arm A5`). O2 usa el A5: ver `o2_brazos/O2_brazos.md`.
+El simulador acepta `--arm A5` y `--pose-inicial colgado` (brazos caídos, como arranca el R1 real; por defecto arranca en cero = codo a 90°): `bash sim/run_sim.sh --arm A5 --pose-inicial colgado`. O2 usa el A5: ver `o2_brazos/O2_brazos.md`.
 Ventana del sim: izquierda = cámara de espectador, derecha = ojo izquierdo del robot. Tecla `o` = resetear mesada, `q` = salir.
 
 **Con la Quest 3S** (dos terminales):

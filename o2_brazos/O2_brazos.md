@@ -44,6 +44,11 @@ Del respaldo del robot (1/12) y de `R1_A5_JointIndex` en xr_teleoperate. Rangos 
 Los motores 14 (cintura pitch) y 20, 21, 27 y 28 (muñeca pitch/yaw) **no existen** en nuestro R1.
 Durante el sprint el torso queda fijo: el controlador oficial lleva cintura y cabeza a 0 al iniciar y no las mueve más.
 
+**Cero articular ≠ brazo colgado.** Con todas las articulaciones en 0, el R1 tiene el **codo a 90°** y la mano adelante, a la altura de la cintura (0,33; ±0,14; −0,02). El robot real arranca con los **brazos colgados**: codo ≈ +1,3 rad (75°), mano en (0,11; ±0,15; −0,30). Son los ángulos medidos el 1/12. El simulador arranca en cero salvo que se use `--pose-inicial colgado`.
+
+- `alcanzar_poses.py` **arranca desde la pose actual, sea cual sea**, y al final vuelve a ella. Probado en simulación desde las dos poses.
+- **Riesgo en la teleoperación oficial (`teleop_hand_and_arm.py`):** el controlador oficial arranca con objetivo = 0. Al crearlo, antes de apretar `r`, **los brazos suben de colgados a 90° de golpe** (límite de salto de 30 rad/s). Al salir (`ctrl_dual_arm_go_home`) vuelven a 0, no a colgados. En el simulador no se nota, porque arranca en 0. **En el robot real hay que evitarlo:** para la integración, usar el controlador con arranque desde la pose actual de `alcanzar_poses.py` (clase `ControladorSeguro`) y una rampa lenta hacia la pose de trabajo. Hay que llevarlo a la reunión del 4/12.
+
 **Sistema de referencia de la IK** (lo que O1 le tiene que pasar a O2): la cintura del robot, con x adelante, y a la izquierda, z arriba, en metros. El punto controlado (`L_ee`/`R_ee`) está 20 cm por delante del eje de la muñeca roll. Con el brazo en cero, la mano está en (0,33; ±0,14; −0,02).
 
 ---
@@ -59,10 +64,11 @@ Si falla la descarga de micromamba (paso 1/5), bajalo de GitHub y volvé a corre
 mkdir -p ~/.local/bin && curl -sSL -o ~/.local/bin/micromamba https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64 && chmod +x ~/.local/bin/micromamba
 ```
 
-Terminal 1, el simulador con nuestro brazo:
+Terminal 1, el simulador con nuestro brazo, arrancando con los brazos colgados como el robot real:
 ```bash
-bash sim/run_sim.sh --arm A5
+bash sim/run_sim.sh --arm A5 --pose-inicial colgado --no-camera
 ```
+(`--no-camera` evita el aviso de teleimager; ver Problemas conocidos.)
 Terminal 2, las 3 poses:
 ```bash
 ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim
@@ -151,7 +157,7 @@ Usa la **IK y el controlador oficiales** de xr_teleoperate (`R1_A5_ArmIK`, `R1_A
    ```bash
    ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --solo-verificar
    ```
-5. **Primera corrida, más lenta de lo normal:**
+5. **Primera corrida, más lenta de lo normal.** El robot arranca con los brazos colgados; el script parte de ahí y vuelve ahí al final:
    ```bash
    ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --vel 0.2 --kp-escala 0.5
    ```
@@ -186,6 +192,8 @@ Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
 | lateral | izq | (0.200, 0.350, 0.000) | (0.205, 0.343, 0.003) | 9.7 | 17.2 | 43.6 | 4.3 | sí |
 | lateral | der | (0.200, −0.350, 0.000) | (0.205, −0.343, 0.003) | 9.7 | 17.2 | 43.6 | 4.3 | sí |
 
+**Desde brazos colgados** (`--pose-inicial colgado`, `resultados/20261202_232249_sim/`): mismos errores (2,1 / 8,9 / 9,7 mm), 6/6 llegadas. La primera pose tarda 5,2 s en vez de 1,7 s, porque el recorrido es mayor, y al final los brazos vuelven a colgados.
+
 **Lectura:** el error es casi todo de la IK (2–10 mm), no del seguimiento. La IK prioriza la posición, y con 5 articulaciones por brazo no puede cumplir a la vez posición y orientación. El error de orientación (hasta 17° en `lateral`) es esperable en el A5. Para la teleoperación implica que **la orientación de la mano del operador se va a seguir solo en parte**.
 
 ---
@@ -193,11 +201,12 @@ Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
 ## Bitácora
 
 - **1/12** – Conexión al robot real; brazos A5 confirmados; comandos por `rt/lowcmd` (codo, brazo izquierdo por teclado, torque cero/damping); respaldo de la Jetson.
-- **2/12** – Simulación A5 agregada (`r1_sim.py --arm A5`, `run_fake_demo.sh --a5`). Script `alcanzar_poses.py` con IK y controlador oficiales: 3 poses, 6/6 llegadas en sim, error máx. 9,7 mm. Parada probada (teclas, Ctrl+C, corte de `rt/lowstate`). Hallazgo: el `velocity_limit` oficial no sirve como límite de velocidad (ver arriba). En este entorno no hay OpenGL, así que la demo con casco simulado en A5 queda por correr en una PC con pantalla.
+- **2/12** – Simulación A5 agregada (`r1_sim.py --arm A5`, `run_fake_demo.sh --a5`). Script `alcanzar_poses.py` con IK y controlador oficiales: 3 poses, 6/6 llegadas en sim, error máx. 9,7 mm. Parada probada (teclas, Ctrl+C, corte de `rt/lowstate`). Hallazgo: el `velocity_limit` oficial no sirve como límite de velocidad (ver arriba). Simulador con `--pose-inicial colgado` (como el real): las 3 poses se alcanzan igual. Riesgo detectado: la teleop oficial sube los brazos de colgados a 90° de golpe al arrancar. En este entorno no hay OpenGL, así que la demo con casco simulado en A5 queda por correr en una PC con pantalla.
 
 ## Pendientes
 
 - [ ] Correr `bash sim/run_fake_demo.sh reach --a5` en una PC con pantalla (falta confirmar que la cadena completa con casco simulado anda en A5).
 - [ ] Robot real: procedimiento de arriba (entregable ideal) y video.
 - [ ] Postura de trabajo frente a la mesa: barrido de alcance del A5 con la IK y recomendación de altura y distancia de la mesa, para escenografía.
+- [ ] Integración: arranque de la teleop real desde la pose actual (no ir a 0 de golpe).
 - [ ] Reunión del 4/12: acordar con O1 el formato de las poses de muñeca (sistema de referencia de arriba) y el `velocity_limit` de la teleoperación real.

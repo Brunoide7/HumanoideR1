@@ -41,6 +41,10 @@ DDS_TO_JOINT = {
 }
 # En A5 no existen las muñecas pitch/yaw (20, 21, 27, 28): el puente usa solo las juntas que tenga el modelo.
 NUM_MOTORS = 35
+# Pose "colgado": brazos caídos a los costados, como arranca el R1 real.
+# Ángulos medidos en el robot el 1/12/2026 (respaldo, rt/lowstate), índice DDS -> rad.
+POSE_COLGADO = {15: -0.05, 16: 0.05, 17: 0.15, 18: 1.30, 19: 0.43,
+                22: -0.03, 23: 0.06, 24: -0.13, 25: 1.26, 26: 0.09}
 WAIST_HEIGHT = 0.78          # altura aprox. del eje de cintura del R1 parado (m)
 EYE_HALF_BASELINE = 0.032    # media distancia entre cámaras estéreo (m)
 
@@ -302,6 +306,9 @@ def make_image_server(eye_h, eye_w, fps, webrtc):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--arm", choices=["A7", "A5"], default="A7", help="variante de brazo (nuestro R1 es A5)")
+    ap.add_argument("--pose-inicial", choices=["cero", "colgado"], default="cero",
+                    help="cero = todas las articulaciones en 0 (codo a 90°, mano adelante); "
+                         "colgado = brazos caídos como arranca el robot real")
     ap.add_argument("--domain", type=int, default=1, help="DDS domain (1 = modo --sim de xr_teleoperate)")
     ap.add_argument("--iface", default=None, help="interfaz de red DDS (None = autodetectar; ojo: lo no tiene multicast)")
     ap.add_argument("--eye", default="480x640", help="resolución por ojo HxW")
@@ -320,9 +327,14 @@ def main():
 
     model = build_model(args.fovy, args.cam_pitch, args.arm)
     data = mujoco.MjData(model)
+    if args.pose_inicial == "colgado":
+        for idx, q in POSE_COLGADO.items():
+            jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, DDS_TO_JOINT[idx])
+            if jid >= 0:
+                data.qpos[model.jnt_qposadr[jid]] = q
     mujoco.mj_forward(model, data)
     qpos0 = data.qpos.copy()
-    print(f"[r1_sim] R1 {args.arm}: modelo OK: {model.nq} qpos, {model.nbody} cuerpos, dt={model.opt.timestep}", flush=True)
+    print(f"[r1_sim] R1 {args.arm}, pose inicial '{args.pose_inicial}': modelo OK: {model.nq} qpos, {model.nbody} cuerpos, dt={model.opt.timestep}", flush=True)
 
     bridge = DDSBridge(model, data, args.domain, args.iface)
     print(f"[r1_sim] DDS dominio {args.domain} en '{args.iface}': sub rt/lowcmd, pub rt/lowstate", flush=True)
