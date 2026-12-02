@@ -1,5 +1,7 @@
 # Primer contacto con el R1 real
 
+Paso a paso de conexión: [`CONEXION_JETSON.md`](CONEXION_JETSON.md).
+
 Scripts para conectarse al R1 por DDS, leer los brazos y hacer el primer movimiento.
 Se pueden ensayar **sin robot**, en la notebook, con un gemelo MuJoCo que habla el mismo DDS.
 
