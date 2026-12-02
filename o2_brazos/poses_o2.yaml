@@ -1,0 +1,28 @@
+# Poses de muñeca para el entregable de O2 (R1 A5).
+#
+# Sistema de referencia: el de la IK de xr_teleoperate (R1_A5_ArmIK) = cintura del robot
+# (pelvis_link, con la cintura fija en 0).  x = adelante, y = izquierda, z = arriba, en metros.
+# El punto controlado es "L_ee"/"R_ee": 20 cm por delante del eje de la muñeca (donde iría la mano).
+#
+# Orientación: "rpy" en grados (roll, pitch, yaw) respecto de la orientación de la mano con
+# el brazo en cero. Si se omite, se usa esa orientación (rpy = 0, 0, 0).
+# El A5 tiene 5 articulaciones por brazo: no alcanza cualquier orientación. La IK prioriza la
+# posición (peso 50) sobre la orientación (peso 0.5), así que el error de orientación es informativo.
+#
+# Si se da solo "izq", el brazo derecho hace la pose espejo (y -> -y).
+#
+# Referencia: con el brazo en cero, la mano está en x=0.33, y=±0.14, z=-0.02.
+# En la simulación la mesada está a z = -0.12 (12 cm debajo de la cintura) y empieza en x = 0.25.
+
+poses:
+  - nombre: mesa_cerca
+    descripcion: manos sobre la mesa, cerca del cuerpo (zona de trabajo principal)
+    izq: {pos: [0.30, 0.25, 0.00]}
+
+  - nombre: mesa_lejos
+    descripcion: alcanzar hacia el fondo de la mesa
+    izq: {pos: [0.45, 0.20, 0.00]}
+
+  - nombre: lateral
+    descripcion: manos abiertas hacia los costados (p. ej. dejar algo en una gradilla al costado)
+    izq: {pos: [0.20, 0.35, 0.00]}

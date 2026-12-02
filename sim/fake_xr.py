@@ -6,7 +6,7 @@ Reemplaza únicamente la clase `TeleVuer` (la que habla WebXR con el casco) por
 `FakeTeleVuer`, que genera poses de cabeza y controladores en convención OpenXR
 (x derecha, y arriba, z hacia atrás) a partir de un guion de movimientos.
 Todo lo demás es el código oficial: TeleVuerWrapper (cambios de base), IK
-pinocchio/casadi del R1_A7, R1_A7_ArmController -> DDS -> simulador.
+pinocchio/casadi del R1_A7 o R1_A5, R1_A7/A5_ArmController -> DDS -> simulador.
 
 La imagen que xr_teleoperate le mandaría al casco se muestra en una ventana
 OpenCV ("vista del casco") o se guarda en disco con --snapshot.

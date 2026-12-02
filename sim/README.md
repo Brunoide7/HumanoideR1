@@ -43,7 +43,9 @@ bash sim/setup_env.sh          # una vez por PC (sin sudo): micromamba, repos fi
 **Sin casco** (demo completo, abre la ventana del simulador y la "vista del casco"):
 ```bash
 bash sim/run_fake_demo.sh reach      # o: wave / idle
+bash sim/run_fake_demo.sh reach --a5 # con brazos A5, como nuestro R1 (confirmado el 1/12)
 ```
+El simulador acepta `--arm A5` (`bash sim/run_sim.sh --arm A5`). O2 usa el A5: ver `o2_brazos/O2_brazos.md`.
 Ventana del sim: izquierda = cámara de espectador, derecha = ojo izquierdo del robot. Tecla `o` = resetear mesada, `q` = salir.
 
 **Con la Quest 3S** (dos terminales):
@@ -68,7 +70,7 @@ Sin casco pero con Chrome en la PC: la extensión *Immersive Web Emulator* (Meta
 
 ## Pasaje al R1 real – lo que hay que confirmar antes
 
-- [ ] **Variante de brazo**: A7 (7 DoF) o A5 (5 DoF) → `--a5` en `run_teleop.sh` si corresponde.
+- [x] **Variante de brazo**: **A5** (confirmado el 1/12) → `--a5` en `run_teleop.sh` y `--arm A5` en `run_sim.sh`.
 - [ ] **Manos** del R1 EDU: ¿Dex3 / Inspire / BrainCo? → define `--ee` y el modelo de mano a agregar al sim.
 - [ ] **Seguridad: `R1_A7`/`R1_A5` NO soportan motion mode** → teleop pone al robot en *debug mode* (sin control de locomoción/equilibrio). **El robot tiene que estar colgado de la grúa/soporte o sentado.** Parada de emergencia a mano, un responsable solo para eso.
 - [ ] PC cableada a la red del robot (192.168.123.x). Averiguar la IP de la PC2 del R1 y si ya corre `teleimager` (por defecto 192.168.123.164).

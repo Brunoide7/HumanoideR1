@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Simulador MuJoCo del Unitree R1 (brazos A7) que se comporta como el robot real
+Simulador MuJoCo del Unitree R1 (brazos A7 o A5, opción --arm) que se comporta como el robot real
 frente a xr_teleoperate:
 
   * DDS (unitree_sdk2py, dominio 1 = modo --sim de xr_teleoperate):
@@ -9,7 +9,7 @@ frente a xr_teleoperate:
   * Cámara de cabeza estéreo servida con teleimager (ZMQ :55555, config :60000),
     igual que el servidor de imágenes que corre en el robot.
 
-Así el mismo `teleop_hand_and_arm.py --arm R1_A7` funciona contra este simulador
+Así el mismo `teleop_hand_and_arm.py --arm R1_A7` (o `R1_A5`) funciona contra este simulador
 (con --sim) o contra el robot real (sin --sim) sin tocar código.
 
 Solo CPU: corre en una workstation sin placa de video.
@@ -27,9 +27,10 @@ import mujoco.viewer
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 XR = os.path.join(REPO, "third_party", "xr_teleoperate")
-URDF_A7 = os.path.join(XR, "assets", "r1", "r1_a7.urdf")
+URDF = {"A7": os.path.join(XR, "assets", "r1", "r1_a7.urdf"),
+        "A5": os.path.join(XR, "assets", "r1", "r1_a5.urdf")}
 
-# ---- índice DDS (R1_A7_JointIndex en xr_teleoperate/teleop/robot_control/robot_arm.py) -> joint MuJoCo
+# ---- índice DDS (R1_A7_JointIndex / R1_A5_JointIndex en xr_teleoperate/teleop/robot_control/robot_arm.py) -> joint MuJoCo
 DDS_TO_JOINT = {
     13: "waist_yaw_joint",
     15: "left_shoulder_pitch_joint", 16: "left_shoulder_roll_joint", 17: "left_shoulder_yaw_joint",
@@ -38,6 +39,7 @@ DDS_TO_JOINT = {
     25: "right_elbow_joint", 26: "right_wrist_roll_joint", 27: "right_wrist_pitch_joint", 28: "right_wrist_yaw_joint",
     29: "head_pitch_joint", 30: "head_yaw_joint",
 }
+# En A5 no existen las muñecas pitch/yaw (20, 21, 27, 28): el puente usa solo las juntas que tenga el modelo.
 NUM_MOTORS = 35
 WAIST_HEIGHT = 0.78          # altura aprox. del eje de cintura del R1 parado (m)
 EYE_HALF_BASELINE = 0.032    # media distancia entre cámaras estéreo (m)
@@ -46,14 +48,14 @@ EYE_HALF_BASELINE = 0.032    # media distancia entre cámaras estéreo (m)
 # ---------------------------------------------------------------------------
 # Escena: R1 (torso fijo) + mesada de laboratorio con material
 # ---------------------------------------------------------------------------
-def build_model(cam_fovy: float, cam_pitch_deg: float = 30.0) -> mujoco.MjModel:
+def build_model(cam_fovy: float, cam_pitch_deg: float = 30.0, arm: str = "A7") -> mujoco.MjModel:
     # MuJoCo descarta los <visual> del URDF por defecto: forzamos discardvisual=false
-    urdf = open(URDF_A7).read()
+    urdf = open(URDF[arm]).read()
     mj_tag = (f'<mujoco><compiler meshdir="{os.path.join(XR, "assets", "r1")}" '
               f'discardvisual="false" balanceinertia="true" fusestatic="false"/></mujoco>')
     i = urdf.index("<robot"); j = urdf.index(">", i) + 1
     urdf = urdf[:j] + mj_tag + urdf[j:]
-    tmp = os.path.join(HERE, ".r1_a7_mujoco.urdf")
+    tmp = os.path.join(HERE, f".r1_{arm.lower()}_mujoco.urdf")
     with open(tmp, "w") as f:
         f.write(urdf)
     spec = mujoco.MjSpec.from_file(tmp)
@@ -75,8 +77,12 @@ def build_model(cam_fovy: float, cam_pitch_deg: float = 30.0) -> mujoco.MjModel:
         g.contype = 0       # sin auto-colisiones del robot (v0)
         g.conaffinity = 0
     # Pero sí colisión de antebrazos/muñecas con objetos (contype 2)
-    for name in ["left_wrist_yaw_link", "right_wrist_yaw_link", "left_wrist_pitch_link", "right_wrist_pitch_link"]:
-        for g in spec.body(name).geoms:
+    for name in ["left_wrist_yaw_link", "right_wrist_yaw_link", "left_wrist_pitch_link", "right_wrist_pitch_link",
+                 "left_wrist_roll_link", "right_wrist_roll_link"]:
+        body = spec.body(name)
+        if body is None:          # A5: no tiene muñeca pitch/yaw
+            continue
+        for g in body.geoms:
             g.contype = 2
             g.conaffinity = 1
 
@@ -175,6 +181,8 @@ class DDSBridge:
         self.map = {}
         for idx, jname in DDS_TO_JOINT.items():
             jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jname)
+            if jid < 0:           # junta que no existe en esta variante (A5)
+                continue
             lim = model.jnt_actfrcrange[jid][1] if model.jnt_actfrclimited[jid] else 80.0
             self.map[idx] = (model.jnt_qposadr[jid], model.jnt_dofadr[jid], lim if lim > 0 else 80.0)
 
@@ -293,6 +301,7 @@ def make_image_server(eye_h, eye_w, fps, webrtc):
 # ---------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--arm", choices=["A7", "A5"], default="A7", help="variante de brazo (nuestro R1 es A5)")
     ap.add_argument("--domain", type=int, default=1, help="DDS domain (1 = modo --sim de xr_teleoperate)")
     ap.add_argument("--iface", default=None, help="interfaz de red DDS (None = autodetectar; ojo: lo no tiene multicast)")
     ap.add_argument("--eye", default="480x640", help="resolución por ojo HxW")
@@ -309,11 +318,11 @@ def main():
     if args.mj_viewer:
         args.no_camera = True
 
-    model = build_model(args.fovy, args.cam_pitch)
+    model = build_model(args.fovy, args.cam_pitch, args.arm)
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
     qpos0 = data.qpos.copy()
-    print(f"[r1_sim] modelo OK: {model.nq} qpos, {model.nbody} cuerpos, dt={model.opt.timestep}", flush=True)
+    print(f"[r1_sim] R1 {args.arm}: modelo OK: {model.nq} qpos, {model.nbody} cuerpos, dt={model.opt.timestep}", flush=True)
 
     bridge = DDSBridge(model, data, args.domain, args.iface)
     print(f"[r1_sim] DDS dominio {args.domain} en '{args.iface}': sub rt/lowcmd, pub rt/lowstate", flush=True)

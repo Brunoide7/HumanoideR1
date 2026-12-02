@@ -3,4 +3,6 @@ third_party/
 __pycache__/
 *.pem
 .r1_a7_mujoco.urdf
+.r1_a5_mujoco.urdf
+*_model_cache.pkl
 MUJOCO_LOG.TXT

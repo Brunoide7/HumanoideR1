@@ -1,0 +1,199 @@
+# O2 – Brazos y torso
+
+Documentación del objetivo O2 del sprint de teleoperación (1/12 → 7/12/2026).
+Responsables: Bruno y Anabella. Se actualiza el mismo día de cada avance.
+
+**Qué se busca:** controlar las articulaciones del robot del torso para arriba, de forma precisa y segura, con el robot fijo frente a una mesa.
+**Logrado mínimo:** en simulación, los brazos llegan a 3 posiciones mandadas por script, registrando pedido y alcanzado, sin pasar los límites, con el procedimiento escrito para el robot real.
+**Logrado ideal:** lo mismo en el robot real (colgado o sentado), a velocidad reducida, con la parada de emergencia probada.
+
+---
+
+## Estado
+
+| Tema | Estado | Dónde |
+|---|---|---|
+| Variante de brazo y articulaciones | ✅ **A5** (confirmado en el robot) | [Articulaciones del R1 A5](#articulaciones-del-r1-a5) |
+| Comandos por DDS en debug mode, robot real | ✅ Probado el 1/12 (codo, brazo por teclado, torque cero) | `robot_real/` |
+| Simulación con nuestro brazo (A5) | ✅ `sim/r1_sim.py --arm A5` | `sim/` |
+| IK oficial de xr_teleoperate: 3 poses en simulación | ✅ **Mínimo logrado el 2/12**: 6/6 llegadas, error máx. 9,7 mm | `alcanzar_poses.py`, `resultados/` |
+| Límites de velocidad y de rango | ✅ En simulación | [Seguridad](#seguridad-del-script) |
+| Parada de emergencia (software) | ✅ En simulación: teclas, Ctrl+C y corte de `rt/lowstate` | [Seguridad](#seguridad-del-script) |
+| Procedimiento para el robot real | ✅ Escrito | [Procedimiento](#procedimiento-en-el-robot-real) |
+| 3 poses en el robot real | ⏳ Pendiente (ideal) | |
+| Postura de trabajo frente a la mesa | ⏳ Pendiente | |
+| Cadena completa con casco simulado en A5 (`run_fake_demo.sh --a5`) | 🟡 Lista; falta correrla en una PC con OpenGL | |
+
+---
+
+## Articulaciones del R1 A5
+
+Del respaldo del robot (1/12) y de `R1_A5_JointIndex` en xr_teleoperate. Rangos del URDF oficial `assets/r1/r1_a5.urdf`.
+
+| Motor DDS | Articulación | Rango (rad) | Rango (°) | kp/kd oficial (debug) |
+|---|---|---|---|---|
+| 12 | cintura roll | — | — | 50 / 3 (va a 0 al iniciar) |
+| 13 | cintura yaw | — | — | 50 / 3 (va a 0 al iniciar) |
+| 15 / 22 | hombro pitch (izq / der) | −3,14 … 2,09 | −180 … 120 | 50 / 2 |
+| 16 / 23 | hombro roll | izq −0,23 … 2,48 · der −2,48 … 0,23 | izq −13 … 142 | 50 / 2 |
+| 17 / 24 | hombro yaw | −1,92 … 1,92 | −110 … 110 | 40 / 2 |
+| 18 / 25 | codo | −0,98 … 2,19 | −56 … 125 | 40 / 2 |
+| 19 / 26 | muñeca roll | −1,92 … 1,92 | −110 … 110 | 30 / 2 |
+| 29 / 30 | cabeza pitch / yaw | — | — | 15 / 1 (va a 0 al iniciar) |
+
+Los motores 14 (cintura pitch) y 20, 21, 27 y 28 (muñeca pitch/yaw) **no existen** en nuestro R1.
+Durante el sprint el torso queda fijo: el controlador oficial lleva cintura y cabeza a 0 al iniciar y no las mueve más.
+
+**Sistema de referencia de la IK** (lo que O1 le tiene que pasar a O2): la cintura del robot, con x adelante, y a la izquierda, z arriba, en metros. El punto controlado (`L_ee`/`R_ee`) está 20 cm por delante del eje de la muñeca roll. Con el brazo en cero, la mano está en (0,33; ±0,14; −0,02).
+
+---
+
+## Cómo correrlo (simulación)
+
+Una vez por PC (Ubuntu 22.04 o 24.04, sin sudo):
+```bash
+bash sim/setup_env.sh
+```
+Si falla la descarga de micromamba (paso 1/5), bajalo de GitHub y volvé a correr el setup:
+```bash
+mkdir -p ~/.local/bin && curl -sSL -o ~/.local/bin/micromamba https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64 && chmod +x ~/.local/bin/micromamba
+```
+
+Terminal 1, el simulador con nuestro brazo:
+```bash
+bash sim/run_sim.sh --arm A5
+```
+Terminal 2, las 3 poses:
+```bash
+~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim
+```
+Solo verificar que las poses son alcanzables, sin mover nada:
+```bash
+~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim --solo-verificar
+```
+Teleoperación completa con el casco simulado, en A5:
+```bash
+bash sim/run_fake_demo.sh reach --a5
+```
+
+Las poses se editan en `o2_brazos/poses_o2.yaml`: posición en metros y, opcionalmente, orientación en grados.
+
+---
+
+## Qué hace `alcanzar_poses.py`
+
+Usa la **IK y el controlador oficiales** de xr_teleoperate (`R1_A5_ArmIK`, `R1_A5_ArmController`), el mismo código que la teleoperación. Lo que se valida acá es lo que va a mover el casco.
+
+1. Resuelve la IK de **todas** las poses antes de mover. Descarta las que tienen un error mayor a 25 mm o quedan a menos de 5° de un límite articular.
+2. Inicializa el controlador oficial en debug mode. Cabeza y cintura van a 0 en 3 s.
+3. Para cada pose, recorre una trayectoria de mínimo jerk en el espacio articular, a velocidad ≤ `--vel`, con compensación de gravedad en cada punto. Espera a que llegue (error < 2°), se queda quieto 1,5 s y promedia la medición.
+4. Vuelve a la pose inicial.
+5. Guarda los resultados en `o2_brazos/resultados/<fecha>_<sim|real>/`:
+   - `resultados.csv`: pedido, IK, alcanzado, errores, margen a límites y tiempo;
+   - `serie.csv`: objetivo y medido de las 10 articulaciones a 50 Hz;
+   - `resumen.md`: la tabla para esta documentación.
+
+### Cambios respecto del controlador oficial (y por qué)
+
+| Oficial | Problema | En nuestro script |
+|---|---|---|
+| Al iniciar, `q_target = 0`: los brazos van a cero | En el real, salto brusco desde donde estén | Arranca **sosteniendo la pose actual** |
+| `velocity_limit = 30 rad/s` | No es una velocidad de trayectoria: es cuánto puede adelantarse el comando respecto de lo **medido** | Velocidad real limitada por **nuestra trayectoria** (`--vel`); el límite oficial queda como protección contra saltos (`--salto-max`, 10 rad/s = 2,3° por ciclo) |
+| `simulation_mode=True` desactiva ese límite | La simulación no probaría lo mismo que el real | Usamos siempre `simulation_mode=False` |
+
+**Hallazgo del 2/12.** Con el límite oficial bajado a 0,5 rad/s, el brazo **no llega**: el comando queda a 0,002 rad de lo medido, la fuerza resultante (kp·error) no vence el rozamiento y el brazo se queda quieto. El monitor lo detectó como "el brazo no sigue al objetivo". Por eso la velocidad se limita con la trayectoria y no con ese parámetro. **Ojo O1/integración:** en la teleoperación oficial ese parámetro es lo único que limita la velocidad, y por defecto vale 30 rad/s.
+
+---
+
+## Seguridad del script
+
+| Mecanismo | Qué hace | Probado en sim |
+|---|---|---|
+| Verificación previa de IK | No manda poses inalcanzables ni a menos de 5° de un límite | ✅ |
+| Velocidad máxima | 0,5 rad/s en sim; **0,3 rad/s (17°/s) por defecto en el real** | ✅ |
+| Ganancias | kp × 1,0 en sim; **kp × 0,5 por defecto en el real** | ✅ (sim) |
+| Salto máximo del comando | 2,3° por encima de lo medido | ✅ |
+| Monitor de rango (100 Hz) | Articulación > 3° fuera del límite → PARADA | (no se disparó) |
+| Monitor de seguimiento | Error > 30° durante 1,5 s (choque o bloqueo) → PARADA | ✅ |
+| Monitor de comunicación | > 0,5 s sin `rt/lowstate` → PARADA | ✅ (matando el simulador) |
+| Tecla `p` / `c` | Pausa (congela) / continúa desde donde quedó | ✅ |
+| Tecla `x` / Ctrl+C | PARADA | ✅ |
+
+**PARADA** = los brazos se congelan en la posición actual (con compensación de gravedad) y el programa sigue sosteniéndolos hasta que se pone **damping con el control remoto** y se presiona Enter. Se congela en vez de aflojar porque, colgado, un brazo que se afloja cae.
+
+**Parada de emergencia física:** el control remoto (damping), en la mano de una persona sin otra tarea. Es la que manda sobre todo lo anterior.
+
+---
+
+## Procedimiento en el robot real
+
+**Personas:** el operador (teclado) y el responsable de la parada (control remoto, sin otra tarea).
+**Antes:** el script corrió completo en simulación ese mismo día, con las mismas poses.
+
+1. **Robot:** batería cargada; probar el damping con el control remoto; **robot colgado** (pies sin apoyar) o sentado y sujeto; zona de los brazos libre (alcance aprox. 0,5 m adelante y a los costados).
+2. **Red:** cable al puerto de desarrollo y activar el perfil:
+   ```bash
+   nmcli con up R1
+   ```
+   ```bash
+   ping -c 3 192.168.123.164
+   ```
+3. **Lectura sin mover nada:** con el entorno `unitree-env` activado (el de `robot_real/`):
+   ```bash
+   python3 robot_real/ver_estado.py enx7cc2c6437ca0
+   ```
+   Revisar temperaturas y que no haya códigos de error en la columna `estado`.
+4. **Verificar las poses** (no mueve nada):
+   ```bash
+   ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --solo-verificar
+   ```
+5. **Primera corrida, más lenta de lo normal:**
+   ```bash
+   ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --vel 0.2 --kp-escala 0.5
+   ```
+   - Escribir `SI`. El robot pasa a debug mode, y cabeza y cintura van a 0 en 3 s.
+   - **Probar la parada:** en la primera pose, apretar `p` (se congela) y después `c`. En la segunda, apretar `x`: los brazos se congelan. El responsable pone **damping** y el operador presiona Enter.
+6. **Segunda corrida completa** (velocidad por defecto, 0,3 rad/s), filmando para el video del entregable:
+   ```bash
+   ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0
+   ```
+7. **Si el brazo cae por el peso o no llega** (TIMEOUT): subir `--kp-escala` de a 0,1 (máximo 1,0). Si se mueve a los tirones: bajar `--vel`.
+8. **Al terminar:** damping, **reiniciar el robot** para volver al modo normal y desactivar la red:
+   ```bash
+   nmcli con down R1
+   ```
+9. Copiar en esta documentación la tabla de `o2_brazos/resultados/<fecha>_real/resumen.md`, más el video.
+
+**Diferencias esperables con la simulación:** latencia, ganancias, rozamiento real y compensación de gravedad imperfecta. El error de posición va a ser mayor; el criterio es que **llegue sin pasar límites**.
+
+---
+
+## Resultados
+
+### 2/12 – Simulación, R1 A5 (entregable mínimo)
+Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
+
+| pose | brazo | pedido (m) | alcanzado (m) | error pos (mm) | error orient. (°) | margen límites (°) | tiempo (s) | llegó |
+|---|---|---|---|---|---|---|---|---|
+| mesa_cerca | izq | (0.300, 0.250, 0.000) | (0.301, 0.248, 0.000) | 2.2 | 3.8 | 38.8 | 1.7 | sí |
+| mesa_cerca | der | (0.300, −0.250, 0.000) | (0.301, −0.248, 0.000) | 2.2 | 3.8 | 38.8 | 1.7 | sí |
+| mesa_lejos | izq | (0.450, 0.200, 0.000) | (0.443, 0.198, 0.005) | 8.9 | 6.2 | 27.7 | 2.9 | sí |
+| mesa_lejos | der | (0.450, −0.200, 0.000) | (0.443, −0.198, 0.005) | 8.9 | 6.3 | 27.7 | 2.9 | sí |
+| lateral | izq | (0.200, 0.350, 0.000) | (0.205, 0.343, 0.003) | 9.7 | 17.2 | 43.6 | 4.3 | sí |
+| lateral | der | (0.200, −0.350, 0.000) | (0.205, −0.343, 0.003) | 9.7 | 17.2 | 43.6 | 4.3 | sí |
+
+**Lectura:** el error es casi todo de la IK (2–10 mm), no del seguimiento. La IK prioriza la posición, y con 5 articulaciones por brazo no puede cumplir a la vez posición y orientación. El error de orientación (hasta 17° en `lateral`) es esperable en el A5. Para la teleoperación implica que **la orientación de la mano del operador se va a seguir solo en parte**.
+
+---
+
+## Bitácora
+
+- **1/12** – Conexión al robot real; brazos A5 confirmados; comandos por `rt/lowcmd` (codo, brazo izquierdo por teclado, torque cero/damping); respaldo de la Jetson.
+- **2/12** – Simulación A5 agregada (`r1_sim.py --arm A5`, `run_fake_demo.sh --a5`). Script `alcanzar_poses.py` con IK y controlador oficiales: 3 poses, 6/6 llegadas en sim, error máx. 9,7 mm. Parada probada (teclas, Ctrl+C, corte de `rt/lowstate`). Hallazgo: el `velocity_limit` oficial no sirve como límite de velocidad (ver arriba). En este entorno no hay OpenGL, así que la demo con casco simulado en A5 queda por correr en una PC con pantalla.
+
+## Pendientes
+
+- [ ] Correr `bash sim/run_fake_demo.sh reach --a5` en una PC con pantalla (falta confirmar que la cadena completa con casco simulado anda en A5).
+- [ ] Robot real: procedimiento de arriba (entregable ideal) y video.
+- [ ] Postura de trabajo frente a la mesa: barrido de alcance del A5 con la IK y recomendación de altura y distancia de la mesa, para escenografía.
+- [ ] Reunión del 4/12: acordar con O1 el formato de las poses de muñeca (sistema de referencia de arriba) y el `velocity_limit` de la teleoperación real.
