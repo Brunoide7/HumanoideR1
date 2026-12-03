@@ -70,6 +70,7 @@ En la notebook, desde la carpeta del repo:
 |---|---|
 | `bash o2_brazos/jetson/o2.sh verificar` | Resuelve las poses en la Jetson. No mueve nada. |
 | `bash o2_brazos/jetson/o2.sh motores` | Estado de los motores en vivo. Ctrl+C sale. |
+| `bash o2_brazos/jetson/o2.sh diagnostico` | Por qué no obedece `rt/arm_sdk`: modo, estado de locomoción, brazos sostenidos o flojos, otros programas publicando. No mueve nada. |
 | `bash o2_brazos/jetson/o2.sh iniciar <opciones>` | Pregunta las condiciones de seguridad y arranca `alcanzar_poses.py --iface eth10 <opciones>`. Se niega si ya hay uno corriendo. |
 | `… o2.sh pausa` / `continuar` / `parar` | Las teclas `p` / `c` / `x`. |
 | `… o2.sh enter` | Enter (después de una PARADA en el real: volver y soltar). |

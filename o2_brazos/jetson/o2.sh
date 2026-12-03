@@ -6,6 +6,7 @@
 # Uso (en la notebook, desde la carpeta del repo):
 #   bash o2_brazos/jetson/o2.sh verificar                     # resuelve las poses, no mueve nada
 #   bash o2_brazos/jetson/o2.sh motores                       # estado de los motores en vivo (Ctrl+C sale)
+#   bash o2_brazos/jetson/o2.sh diagnostico                   # por qué no obedece arm_sdk (solo lee)
 #   bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2    # arranca alcanzar_poses.py con esas opciones
 #   bash o2_brazos/jetson/o2.sh pausa | continuar | parar     # = teclas p / c / x
 #   bash o2_brazos/jetson/o2.sh enter                         # Enter (después de una PARADA)
@@ -52,6 +53,9 @@ case "$orden" in
     remoto_tty "$CORRER o2_brazos/alcanzar_poses.py $IFACE --solo-verificar $*" ;;
   motores)
     remoto_tty "$CORRER robot_real/ver_estado.py eth10 $*" ;;
+  diagnostico)
+    if corriendo; then echo "Primero cerrá el programa que está corriendo (parar / terminar)."; exit 1; fi
+    remoto "$CORRER robot_real/diagnostico_arm_sdk.py eth10 $*" ;;
   iniciar)
     remoto "command -v $TM >/dev/null" || { echo "Falta tmux en la Jetson: bash ~/o2/o2_brazos/jetson/instalar_jetson.sh"; exit 1; }
     if corriendo; then
@@ -93,5 +97,5 @@ case "$orden" in
   terminar)
     if corriendo; then echo "El programa sigue corriendo: primero 'parar' (y 'enter' si lo pide)."; exit 1; fi
     remoto "$TM kill-session -t $SES 2>/dev/null"; echo "sesión cerrada" ;;
-  *) sed -n 2,17p "$0"; exit 1 ;;
+  *) sed -n 2,18p "$0"; exit 1 ;;
 esac
