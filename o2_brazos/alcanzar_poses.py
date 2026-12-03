@@ -144,7 +144,8 @@ class Teclado:
         self.fd = sys.stdin.fileno() if self.ok else None
         self.viejo = termios.tcgetattr(self.fd) if self.ok else None
         if self.ok:
-            tty.setcbreak(self.fd)
+            # TCSANOW: sin descartar lo que ya se tecleó (p. ej. una "x" mandada mientras arrancaba)
+            tty.setcbreak(self.fd, termios.TCSANOW)
 
     def leer(self):
         if self.ok and select.select([sys.stdin], [], [], 0)[0]:

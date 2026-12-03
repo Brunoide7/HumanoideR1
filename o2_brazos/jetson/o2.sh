@@ -35,6 +35,17 @@ corriendo() { remoto "$TM has-session -t $SES 2>/dev/null && $TM list-panes -t $
 existe() { remoto "$TM has-session -t $SES 2>/dev/null"; }
 teclas() { existe || { echo "No hay ningún programa corriendo en la Jetson."; exit 1; }; remoto "$TM send-keys -t $SES $*"; }
 
+# confirmar <texto en el log> <nombre>: avisa si el programa no acusó recibo en 3 s
+confirmar() {
+  local antes; antes=$(remoto "grep -c '$1' $LOG" || true)
+  for _ in 1 2 3 4 5 6; do
+    sleep 0.5
+    [ "$(remoto "grep -c '$1' $LOG" || true)" != "$antes" ] && { echo "$2: recibido por el programa"; return 0; }
+  done
+  if remoto "grep -q 'teclas:' $LOG"; then echo "!!! $2 enviado pero SIN confirmar. Si es urgente: control remoto."
+  else echo "!!! El programa todavía está arrancando: $2 queda en espera y se aplica apenas arranque. Si es urgente: control remoto."; fi
+}
+
 orden="${1:-}"; shift || true
 case "$orden" in
   verificar)
@@ -62,11 +73,19 @@ case "$orden" in
       if remoto "grep -q 'Escribí SI' $LOG"; then remoto "$TM send-keys -t $SES SI Enter"; break; fi
       remoto "grep -qE 'Traceback|Error|Cancelado|Secuencia|Sosteniendo' $LOG" && break
     done
-    sleep 2; remoto "tail -n 15 $LOG"
-    echo; echo "Corriendo en la Jetson. Órdenes: pausa / continuar / parar / enter / log / ver" ;;
-  pausa)     teclas p; echo "pausa enviada" ;;
-  continuar) teclas c; echo "continuar enviado" ;;
-  parar)     teclas x; echo "PARADA enviada"; sleep 1; remoto "tail -n 8 $LOG" ;;
+    # esperar a que el programa atienda órdenes (antes, una orden queda en espera hasta que arranque)
+    listo=0
+    for _ in $(seq 60); do
+      if remoto "grep -q 'teclas:' $LOG"; then listo=1; break; fi
+      remoto "grep -qE 'Traceback|Cancelado|programa terminado' $LOG" && break
+      sleep 1
+    done
+    remoto "tail -n 15 $LOG"; echo
+    if [ $listo = 1 ]; then echo ">>> Listo: el programa atiende órdenes (pausa / continuar / parar / enter / log / ver)."
+    else echo ">>> El programa no llegó a atender órdenes: mirá el log. Si hace falta, damping con el control remoto."; fi ;;
+  pausa)     teclas p; confirmar "PAUSA:" "pausa" ;;
+  continuar) teclas c; confirmar "continuando" "continuar" ;;
+  parar)     teclas x; confirmar "!!! PARADA" "PARADA"; remoto "tail -n 6 $LOG" ;;
   enter)     teclas Enter; echo "Enter enviado" ;;
   si)        teclas SI Enter; echo "SI enviado" ;;
   log)       remoto "tail -n ${1:-25} $LOG" ;;
