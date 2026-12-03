@@ -73,6 +73,8 @@ def parse_args():
                     help="motion mode: rt/arm_sdk sobre la locomoción de Unitree (si no: debug mode, rt/lowcmd)")
     ap.add_argument("--solo-sostener", type=float, default=0, metavar="SEG",
                     help="prueba: toma los brazos, los sostiene SEG segundos donde están y los suelta (no hace las poses)")
+    ap.add_argument("--prueba-codo", type=float, default=0, metavar="GRADOS",
+                    help="prueba (con --solo-sostener): dobla los dos codos GRADOS despacio, los sostiene ahí y vuelve")
     ap.add_argument("--cintura", choices=["sostener", "liberar"], default="sostener",
                     help="motion mode: 'liberar' manda la cintura con mode=0 (prueba: ¿queda en manos de Unitree?)")
     ap.add_argument("--sin-gravedad", action="store_true",
@@ -505,16 +507,30 @@ def main():
     print("   teclas: p = pausa, c = continuar, x = PARADA   (Ctrl+C = PARADA)\n", flush=True)
     try:
         if a.solo_sostener > 0:
+            q_sost = q_inicio.copy()
+            if a.prueba_codo:
+                q_sost[[3, 8]] += math.radians(a.prueba_codo)          # codo izq y der
+                q_sost = np.clip(q_sost, lim_inf + math.radians(a.margen), lim_sup - math.radians(a.margen))
+                print(f"== Doblando los codos {a.prueba_codo:+.0f}° (de {math.degrees(q_inicio[3]):.0f}° / "
+                      f"{math.degrees(q_inicio[8]):.0f}° a {math.degrees(q_sost[3]):.0f}° / {math.degrees(q_sost[8]):.0f}°) ...",
+                      flush=True)
+                t_lleg, llego = ir_a(q_sost, None, "prueba_codo")
+                print(f"   {'llegó' if llego else 'NO llegó (TIMEOUT)'} en {t_lleg:.1f} s; codos medidos: "
+                      f"{math.degrees(arm.get_current_dual_arm_q()[3]):.1f}° / {math.degrees(arm.get_current_dual_arm_q()[8]):.1f}°",
+                      flush=True)
             estado["fase"] = "sostener"
-            print(f"== Sosteniendo los brazos {a.solo_sostener:.0f} s donde están (prueba) ...", flush=True)
+            print(f"== Sosteniendo los brazos {a.solo_sostener:.0f} s (prueba) ...", flush=True)
             t_fin = time.time() + a.solo_sostener
             while time.time() < t_fin:
                 atender_teclas()
-                mandar(q_inicio, gravedad(q_inicio))
+                mandar(q_sost, gravedad(q_sost))
                 time.sleep(0.05)
             q = arm.get_current_dual_arm_q()
-            print(f"   desvío máximo respecto de la pose inicial: {math.degrees(float(np.max(np.abs(q - q_inicio)))):.1f}°",
+            print(f"   desvío máximo respecto de lo pedido: {math.degrees(float(np.max(np.abs(q - q_sost)))):.1f}°",
                   flush=True)
+            if a.prueba_codo:
+                print("== Volviendo ...", flush=True)
+                ir_a(q_inicio, None, "vuelta_inicio")
             a.ciclos = 0
         for ciclo in range(1, a.ciclos + 1):
             for p in validas:
