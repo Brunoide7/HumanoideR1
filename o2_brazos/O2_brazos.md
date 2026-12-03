@@ -23,7 +23,7 @@ Responsables: Bruno y Anabella. Se actualiza el mismo día de cada avance.
 | 3 poses en el robot real | ⏳ Pendiente (ideal) | |
 | Postura de trabajo frente a la mesa | ⏳ Pendiente | |
 | Motion mode (arm SDK): brazos sobre la locomoción de Unitree | ✅ En simulación (3/12): `--motion`, rampas de peso, parada que devuelve los brazos. ⏳ Robot real | [Motion mode](#motion-mode-arm-sdk) |
-| Correr en la Jetson (sin cable, órdenes por Wi-Fi) | 🟡 Instalador listo (`jetson/`), probado en x86 contra el simulador; falta correrlo en la Jetson | [jetson/README.md](jetson/README.md) |
+| Correr en la Jetson (sin cable, órdenes por Wi-Fi) | ✅ Instalado en la Jetson el 3/12; IK y lectura de motores por `eth10` OK; lanzador `o2.sh` (tmux) OK sin mover motores. ⏳ Mover motores desde la Jetson | [jetson/README.md](jetson/README.md) |
 | Cadena completa con casco simulado en A5 (`run_fake_demo.sh --a5`) | 🟡 Lista; falta correrla en una PC con OpenGL | |
 
 ---
@@ -263,6 +263,7 @@ Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
 
 - **3/12** – Motion mode (`--motion`): el script publica en `rt/arm_sdk` con rampas del peso `mode_pr` (0→100 al tomar, 100→0 al soltar) y vuelve a la pose inicial antes de soltar. El simulador escucha `rt/arm_sdk` y mezcla según el peso. En sim: 6/6 llegadas; parada con Ctrl+C a mitad de pose sin movimientos bruscos al soltar.
 - **3/12** – Jetson relevada por Wi-Fi (`unitree@10.42.0.1`): tiene internet, miniforge (con un entorno `teleimager` de otro equipo), una copia vieja del repo en `~/humanoide` (no es git) y la red de motores en `eth10`. El `.bashrc` carga ROS Foxy y un `CYCLONEDDS_URI`: hay que correr con entorno limpio. Instalador `jetson/instalar_jetson.sh` (entorno conda `o2` propio, `cyclonedds` compilado contra CycloneDDS 0.10.5) y `jetson/correr.sh`.
+- **3/12** – Instalado en la Jetson (`~/o2`, entorno `o2`): `--solo-verificar` da los mismos errores que en la notebook y `ver_estado.py eth10` lee todos los motores (~950 Hz, sin errores). `tmux` va en el entorno: el apt de la Jetson tiene un conflicto de fábrica (`chrony` / `systemd-timesyncd`) que no tocamos. Lanzador `o2.sh` probado con `verificar` por Wi-Fi.
 
 ## Pendientes
 
