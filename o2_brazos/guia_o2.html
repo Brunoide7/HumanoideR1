@@ -331,6 +331,9 @@ details summary{cursor:pointer;font-weight:600}
     <tr><td><code>--tol-llegada</code></td><td>Error articular para considerar que llegó, en grados.</td><td class="n">2</td></tr>
     <tr><td><code>--motion</code></td><td>Motion mode: brazos por <code>rt/arm_sdk</code> sobre la locomoción de Unitree. Ver <a href="#motion">Motion mode</a>.</td><td>debug mode</td></tr>
     <tr><td><code>--rampa</code></td><td>Con <code>--motion</code>: segundos para tomar y para devolver los brazos.</td><td class="n">2</td></tr>
+    <tr><td><code>--solo-sostener S</code></td><td>Prueba: toma los brazos, los sostiene S segundos donde están y los suelta. No hace las poses.</td><td>—</td></tr>
+    <tr><td><code>--cintura liberar</code></td><td>Prueba, con <code>--motion</code>: manda la cintura con <code>mode = 0</code> para ver si queda en manos de Unitree.</td><td>sostener</td></tr>
+    <tr><td><code>--sin-gravedad</code></td><td>Prueba: no manda la compensación de gravedad, para ver si el robot la usa.</td><td>—</td></tr>
     <tr><td><code>--tol-ik</code>, <code>--margen</code></td><td>Una pose se descarta si la IK erra más de esto (mm) o queda a menos de este margen de un límite (°).</td><td class="n">25 mm · 5°</td></tr>
   </table></div>
 </section>
@@ -548,6 +551,7 @@ details summary{cursor:pointer;font-weight:600}
     <li><h4>Mover los brazos mientras camina</h4><p>Recién después, y despacio.</p></li>
   </ol>
   <h3>Lo que hay que averiguar en el primer escalón</h3>
+  <p>Cada pregunta tiene su prueba, con el comando y qué mirar, en <code>O2_brazos.md</code>, sección “Escalón 1: pruebas en el robot colgado”.</p>
   <div class="tabla"><table>
     <tr><th>Pregunta</th><th>Por qué importa</th></tr>
     <tr><td>¿Respeta el torque que mandamos (<code>tau</code>)?</td><td>Lo usamos para compensar la gravedad.</td></tr>

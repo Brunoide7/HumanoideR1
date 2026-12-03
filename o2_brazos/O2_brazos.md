@@ -209,20 +209,29 @@ bash sim/run_sim.sh --arm A5 --pose-inicial colgado --no-camera
 ```
 Resultado del 3/12 (`resultados/20261203_210002_sim_motion/`): 6/6 llegadas, mismos errores que en debug mode (2,1 / 8,9 / 9,7 mm).
 
-**Lo que hay que averiguar en el robot (colgado):**
-- [ ] ¿Respeta `tau` (la compensación de gravedad) en `rt/arm_sdk`?
-- [ ] ¿La cintura que comandamos pelea con la locomoción? ¿Un motor con `mode = 0` dentro de `rt/arm_sdk` queda en manos de Unitree?
-- [ ] ¿Qué pasa si el programa se corta de golpe (sin rampa)? Probarlo matando el proceso con `kill -9`.
-- [ ] ¿En qué modo del control remoto tiene que estar? (Para el G1 Unitree indica el modo normal, no el de correr.)
-
 **Escalones en el robot real:**
-1. Colgado, en modo locomoción: las 4 preguntas de arriba y las 3 poses a velocidad baja.
-   ```bash
-   ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --motion --vel 0.2 --kp-escala 0.5
-   ```
+1. Colgado, en modo locomoción: las pruebas de abajo y las 3 poses a velocidad baja.
 2. Parado, con la soga de la grúa floja pero puesta, sin caminar: las 3 poses.
-3. Caminando con el joystick, brazos quietos en una pose.
+3. Caminando con el joystick, brazos quietos en una pose (`--solo-sostener`).
 4. Recién después: mover los brazos mientras camina, despacio.
+
+### Escalón 1: pruebas en el robot colgado
+
+**Robot:** recién prendido (si se usó debug mode antes, reiniciarlo), en su modo normal de locomoción, arrancado como siempre con la grúa: pies apenas apoyados o en el aire, según el procedimiento de Unitree. Una persona con el control remoto. Red levantada (`nmcli con up R1`).
+
+Cada prueba es un comando; en todas hay que escribir `SI` al empezar. Anotar lo que se ve en la tabla de resultados.
+
+| # | Prueba | Comando (`P=~/micromamba/envs/tv/bin/python`, `I=enx7cc2c6437ca0`) | Qué mirar |
+|---|---|---|---|
+| 0 | Modo del robot | (lo hace cualquier prueba al arrancar) | La línea `modo del robot: '…'`. Anotar el nombre. Si dice debug mode, reiniciar. |
+| 1 | Tomar y soltar sin mover | `$P o2_brazos/alcanzar_poses.py --iface $I --motion --solo-sostener 10` | Al tomar y al soltar los brazos **no se mueven**. El desvío final tiene que ser de pocos grados. |
+| 2 | Corte del programa | La misma prueba 1 con `--solo-sostener 30`; a los 10 s, desde otra terminal: `pkill -9 -f alcanzar_poses` | Qué hacen los brazos sin rampa de salida: ¿vuelven solos a Unitree (cuán rápido), quedan rígidos, se aflojan? Si quedan rígidos o flojos, Unitree no tiene timeout y hay que tenerlo en cuenta. |
+| 3 | Cintura con `mode = 0` | `$P o2_brazos/alcanzar_poses.py --iface $I --motion --solo-sostener 15 --cintura liberar` | Empujar suave la cintura con la mano: ¿la sostiene Unitree (resiste igual que antes) o queda floja? Si la sostiene, para caminar conviene `--cintura liberar`. |
+| 4 | 3 poses, despacio | `$P o2_brazos/alcanzar_poses.py --iface $I --motion --vel 0.2 --kp-escala 0.5` | Que lleguen (6/6) y la parada: `p`/`c` en la primera pose, `x` en la segunda (los brazos vuelven despacio después de Enter). |
+| 5 | ¿Respeta `tau`? | La prueba 4 de nuevo, agregando `--sin-gravedad` | Comparar el error con la prueba 4. Si es mucho mayor, el robot **sí** usa nuestro `tau`. Si es igual, lo ignora (o compensa la gravedad él). En la simulación, sin gravedad el error sube de 10 a 150 mm y hay TIMEOUT. |
+| 6 | Modo del control remoto | Probar la prueba 1 en los modos de locomoción que tenga el remoto | En qué modos funciona `rt/arm_sdk`. |
+
+Al terminar: damping con el control remoto si hace falta y `nmcli con down R1`. Con motion mode **no** hace falta reiniciar (no se tocó el debug mode).
 
 ---
 

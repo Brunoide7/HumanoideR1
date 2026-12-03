@@ -71,6 +71,12 @@ def parse_args():
     ap.add_argument("--sim-iface", default=None, help="interfaz DDS en simulación (por defecto: autodetectar)")
     ap.add_argument("--motion", action="store_true",
                     help="motion mode: rt/arm_sdk sobre la locomoción de Unitree (si no: debug mode, rt/lowcmd)")
+    ap.add_argument("--solo-sostener", type=float, default=0, metavar="SEG",
+                    help="prueba: toma los brazos, los sostiene SEG segundos donde están y los suelta (no hace las poses)")
+    ap.add_argument("--cintura", choices=["sostener", "liberar"], default="sostener",
+                    help="motion mode: 'liberar' manda la cintura con mode=0 (prueba: ¿queda en manos de Unitree?)")
+    ap.add_argument("--sin-gravedad", action="store_true",
+                    help="prueba: no manda la compensación de gravedad (tau=0), para ver si el robot la respeta")
     ap.add_argument("--rampa", type=float, default=2.0,
                     help="[s] motion mode: duración de la rampa del peso mode_pr (0→100 al empezar, 100→0 al terminar)")
     ap.add_argument("--poses", default=os.path.join(AQUI, "poses_o2.yaml"))
@@ -274,6 +280,10 @@ def main():
             if not self.motion_mode:
                 return super().ctrl_head_and_waist_go_home(duration)
             # self.msg ya tiene q = pose medida en todos los motores de arm_sdk
+            if a.cintura == "liberar":
+                for i in (12, 13):
+                    mc = self.msg.motor_cmd[i]
+                    mc.mode, mc.kp, mc.kd, mc.q, mc.dq, mc.tau = 0, 0.0, 0.0, 0.0, 0.0, 0.0
             pasos = max(1, int(a.rampa / self.control_dt))
             for k in range(pasos + 1):
                 self.msg.mode_pr = int(round(100 * k / pasos))
@@ -319,6 +329,8 @@ def main():
     d_grav = m.createData()
 
     def gravedad(q):
+        if a.sin_gravedad:
+            return np.zeros(m.nv)
         return np.asarray(pin.rnea(m, d_grav, q, np.zeros(m.nv), np.zeros(m.nv)))
 
     # ---- 3) registro y monitor de seguridad
@@ -487,9 +499,22 @@ def main():
     # ---- 4) secuencia
     filas = []
     q_inicio = arm.get_current_dual_arm_q()
-    print(f"\n== Secuencia: {' → '.join(p['nombre'] for p in validas)} → inicio  (×{a.ciclos})")
+    if not a.solo_sostener:
+        print(f"\n== Secuencia: {' → '.join(p['nombre'] for p in validas)} → inicio  (×{a.ciclos})")
     print("   teclas: p = pausa, c = continuar, x = PARADA   (Ctrl+C = PARADA)\n", flush=True)
     try:
+        if a.solo_sostener > 0:
+            estado["fase"] = "sostener"
+            print(f"== Sosteniendo los brazos {a.solo_sostener:.0f} s donde están (prueba) ...", flush=True)
+            t_fin = time.time() + a.solo_sostener
+            while time.time() < t_fin:
+                atender_teclas()
+                mandar(q_inicio, gravedad(q_inicio))
+                time.sleep(0.05)
+            q = arm.get_current_dual_arm_q()
+            print(f"   desvío máximo respecto de la pose inicial: {math.degrees(float(np.max(np.abs(q - q_inicio)))):.1f}°",
+                  flush=True)
+            a.ciclos = 0
         for ciclo in range(1, a.ciclos + 1):
             for p in validas:
                 t_lleg, llego = ir_a(p["q_sol"], None, p["nombre"])
@@ -514,7 +539,8 @@ def main():
                           f"orient. {e_rot:4.1f}°  {'OK' if llego else 'TIMEOUT'} en {t_lleg:4.1f} s", flush=True)
             ir_a(q_inicio, None, "vuelta_inicio")
             medir(0.5)
-        print("\n== Secuencia terminada: brazos en la pose inicial.")
+        if a.ciclos:
+            print("\n== Secuencia terminada: brazos en la pose inicial.")
     except (Parada, KeyboardInterrupt) as ex:
         motivo = str(ex) if isinstance(ex, Parada) else "Ctrl+C"
         estado["parada"] = estado["parada"] or motivo
