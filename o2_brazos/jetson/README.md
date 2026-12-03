@@ -58,11 +58,39 @@ Mover los brazos: los mismos comandos que en la notebook, con `--iface eth10`. P
 bash ~/o2/o2_brazos/jetson/correr.sh o2_brazos/alcanzar_poses.py --iface eth10 --motion --solo-sostener 10
 ```
 
+## Lanzador desde la notebook (`o2.sh`)
+
+El programa corre en la Jetson dentro de una sesión `tmux` llamada `o2`. **Si se corta el Wi-Fi o se
+cierra la notebook, el programa sigue**: termina su secuencia o se detiene de forma segura. Desde la
+notebook se mandan solo órdenes cortas. Necesita `tmux` en la Jetson (`sudo apt install tmux`, una vez).
+
+En la notebook, desde la carpeta del repo:
+
+| Orden | Qué hace |
+|---|---|
+| `bash o2_brazos/jetson/o2.sh verificar` | Resuelve las poses en la Jetson. No mueve nada. |
+| `bash o2_brazos/jetson/o2.sh motores` | Estado de los motores en vivo. Ctrl+C sale. |
+| `bash o2_brazos/jetson/o2.sh iniciar <opciones>` | Pregunta las condiciones de seguridad y arranca `alcanzar_poses.py --iface eth10 <opciones>`. Se niega si ya hay uno corriendo. |
+| `… o2.sh pausa` / `continuar` / `parar` | Las teclas `p` / `c` / `x`. |
+| `… o2.sh enter` | Enter (después de una PARADA en el real: volver y soltar). |
+| `… o2.sh log` | Últimas líneas de lo que imprimió. |
+| `… o2.sh ver` | Mirar la sesión en vivo. Para salir **sin cortar el programa**: Ctrl+b y después d. |
+| `… o2.sh terminar` | Cierra la sesión, solo si el programa ya terminó. |
+
+La Jetson se busca en `192.168.123.164` (responde por cable y por Wi-Fi). Otra IP: `O2_IP=10.42.0.1 bash o2_brazos/jetson/o2.sh log`.
+
+Ejemplo, prueba A del escalón 1 de motion mode:
+
+```bash
+bash o2_brazos/jetson/o2.sh iniciar --motion --solo-sostener 10
+```
+
 ## Cuidado
 
 - **Nunca dos programas mandando motores a la vez:** si alguien está trabajando con el robot por cable,
   desde la Jetson solo `--solo-verificar` y `ver_estado.py`.
-- **Si se corta el Wi-Fi, se corta el ssh y el programa muere de golpe** (sin rampa de salida). Hasta
-  tener el lanzador por órdenes, mover motores desde la Jetson solo con el robot colgado y el control
-  remoto en la mano.
+- **Mover motores siempre con `o2.sh iniciar`**, no con `ssh` + `correr.sh` directo: si el Wi-Fi corta
+  un ssh común, el programa muere de golpe, sin rampa de salida.
+- Con el Wi-Fi cortado no llegan `pausa` ni `parar`: la parada es el **control remoto**, siempre en la
+  mano de alguien.
 - Los resultados quedan en la Jetson, en `~/o2/o2_brazos/resultados/`.

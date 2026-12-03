@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Lanzador de O2 desde la notebook: el programa corre EN LA JETSON, dentro de una sesión tmux "o2".
+# Si se corta el Wi-Fi (o se cierra la notebook), el programa sigue corriendo en la Jetson: termina su
+# secuencia o se detiene de forma segura. La parada física sigue siendo el control remoto.
+#
+# Uso (en la notebook, desde la carpeta del repo):
+#   bash o2_brazos/jetson/o2.sh verificar                     # resuelve las poses, no mueve nada
+#   bash o2_brazos/jetson/o2.sh motores                       # estado de los motores en vivo (Ctrl+C sale)
+#   bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2    # arranca alcanzar_poses.py con esas opciones
+#   bash o2_brazos/jetson/o2.sh pausa | continuar | parar     # = teclas p / c / x
+#   bash o2_brazos/jetson/o2.sh enter                         # Enter (después de una PARADA)
+#   bash o2_brazos/jetson/o2.sh ver                           # mirar la sesión (salir sin cortar: Ctrl+b y después d)
+#   bash o2_brazos/jetson/o2.sh log                           # últimas líneas
+#   bash o2_brazos/jetson/o2.sh terminar                      # cierra la sesión (solo si el programa ya terminó)
+# La IP de la Jetson se cambia con O2_IP (por defecto 192.168.123.164, que responde por cable y por Wi-Fi):
+#   O2_IP=10.42.0.1 bash o2_brazos/jetson/o2.sh log
+set -euo pipefail
+IP="${O2_IP:-192.168.123.164}"
+SES=o2
+LOG='~/o2/o2_brazos/jetson/o2.log'
+CORRER='bash ~/o2/o2_brazos/jetson/correr.sh'
+IFACE="${O2_IFACE_ARG:---iface eth10}"   # (para probar contra el simulador: O2_IFACE_ARG=--sim)
+
+if [ "${O2_LOCAL:-}" = 1 ]; then          # para probar el lanzador en la misma máquina
+  remoto() { bash -c "$1"; }
+  remoto_tty() { bash -c "$1"; }
+else
+  remoto() { ssh -o ConnectTimeout=5 "unitree@$IP" "$1"; }
+  remoto_tty() { ssh -t -o ConnectTimeout=5 "unitree@$IP" "$1"; }
+fi
+
+corriendo() { remoto "tmux has-session -t $SES 2>/dev/null && tmux list-panes -t $SES -F '#{pane_dead}' | grep -q 0"; }
+existe() { remoto "tmux has-session -t $SES 2>/dev/null"; }
+teclas() { existe || { echo "No hay ningún programa corriendo en la Jetson."; exit 1; }; remoto "tmux send-keys -t $SES $*"; }
+
+orden="${1:-}"; shift || true
+case "$orden" in
+  verificar)
+    remoto_tty "$CORRER o2_brazos/alcanzar_poses.py $IFACE --solo-verificar $*" ;;
+  motores)
+    remoto_tty "$CORRER robot_real/ver_estado.py eth10 $*" ;;
+  iniciar)
+    remoto "command -v tmux >/dev/null" || { echo "Falta tmux en la Jetson: sudo apt install tmux"; exit 1; }
+    if corriendo; then
+      echo "Ya hay un programa corriendo en la Jetson (sesión '$SES'). Miralo con: bash $0 ver"; exit 1
+    fi
+    echo "Se va a mover el robot desde la Jetson con: alcanzar_poses.py $IFACE $*"
+    echo "  ¿Robot colgado (o como indique la prueba)?  ¿Alguien con el control remoto, sin otra tarea?"
+    echo "  ¿Nadie más mandando motores (otra notebook, otro programa)?"
+    read -r -p "  Escribí SI para continuar: " r
+    [ "$r" = "SI" ] || { echo "Cancelado."; exit 1; }
+    args=""; for x in "$@"; do args+=" $(printf '%q' "$x")"; done
+    remoto "tmux kill-session -t $SES 2>/dev/null; : > $LOG
+      tmux new-session -d -s $SES -x 160 -y 50 \"$CORRER o2_brazos/alcanzar_poses.py $IFACE$args; echo; echo '== programa terminado =='\"
+      tmux set-option -t $SES remain-on-exit on >/dev/null
+      tmux pipe-pane -t $SES -o 'cat >> $LOG'"
+    # el script pregunta SI antes de tomar el robot: se lo damos (ya se confirmó acá)
+    for _ in $(seq 60); do
+      sleep 1
+      if remoto "grep -q 'Escribí SI' $LOG"; then remoto "tmux send-keys -t $SES SI Enter"; break; fi
+      remoto "grep -qE 'Traceback|Error|Cancelado|Secuencia|Sosteniendo' $LOG" && break
+    done
+    sleep 2; remoto "tail -n 15 $LOG"
+    echo; echo "Corriendo en la Jetson. Órdenes: pausa / continuar / parar / enter / log / ver" ;;
+  pausa)     teclas p; echo "pausa enviada" ;;
+  continuar) teclas c; echo "continuar enviado" ;;
+  parar)     teclas x; echo "PARADA enviada"; sleep 1; remoto "tail -n 8 $LOG" ;;
+  enter)     teclas Enter; echo "Enter enviado" ;;
+  si)        teclas SI Enter; echo "SI enviado" ;;
+  log)       remoto "tail -n ${1:-25} $LOG" ;;
+  ver)       remoto_tty "tmux attach -t $SES" ;;
+  terminar)
+    if corriendo; then echo "El programa sigue corriendo: primero 'parar' (y 'enter' si lo pide)."; exit 1; fi
+    remoto "tmux kill-session -t $SES 2>/dev/null"; echo "sesión cerrada" ;;
+  *) sed -n 2,17p "$0"; exit 1 ;;
+esac
