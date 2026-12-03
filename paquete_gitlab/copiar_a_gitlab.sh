@@ -97,7 +97,7 @@ for f in README.md instalar_jetson.sh correr.sh enviar_a_jetson.sh o2.sh; do cop
 for f in $(git -C "$ORIGEN" ls-files o2_brazos/resultados); do copiar "$f"; done
 
 echo "== robot_real/ (herramientas mínimas)"
-for f in r1_comun.py ver_estado.py modo_seguro.py diagnostico_arm_sdk.py estado_robot.py; do copiar "robot_real/$f"; done
+for f in r1_comun.py ver_estado.py modo_seguro.py diagnostico_arm_sdk.py estado_robot.py quien_escucha.py; do copiar "robot_real/$f"; done
 [ -f "$DESTINO/robot_real/README.md" ] || copiar paquete_gitlab/robot_real_README.md robot_real/README.md
 
 echo "== sim/"

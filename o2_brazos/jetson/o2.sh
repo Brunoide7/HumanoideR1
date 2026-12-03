@@ -8,6 +8,7 @@
 #   bash o2_brazos/jetson/o2.sh motores                       # estado de los motores en vivo (Ctrl+C sale)
 #   bash o2_brazos/jetson/o2.sh diagnostico                   # por qué no obedece arm_sdk (solo lee)
 #   bash o2_brazos/jetson/o2.sh robot [ver|damp|stance]       # estado de Unitree y botones del control; cambiarlo
+#   bash o2_brazos/jetson/o2.sh quien [--todos]               # qué programas leen/escriben cada topic (solo escucha)
 #   bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2    # arranca alcanzar_poses.py con esas opciones
 #   bash o2_brazos/jetson/o2.sh pausa | continuar | parar     # = teclas p / c / x
 #   bash o2_brazos/jetson/o2.sh enter                         # Enter (después de una PARADA)
@@ -57,6 +58,8 @@ case "$orden" in
   diagnostico)
     if corriendo; then echo "Primero cerrá el programa que está corriendo (parar / terminar)."; exit 1; fi
     remoto "$CORRER robot_real/diagnostico_arm_sdk.py eth10 $*" ;;
+  quien)
+    remoto "$CORRER robot_real/quien_escucha.py eth10 $*" ;;
   robot)
     sub="${1:-ver}"
     if [ "$sub" != ver ]; then
@@ -111,5 +114,5 @@ case "$orden" in
   terminar)
     if corriendo; then echo "El programa sigue corriendo: primero 'parar' (y 'enter' si lo pide)."; exit 1; fi
     remoto "$TM kill-session -t $SES 2>/dev/null"; echo "sesión cerrada" ;;
-  *) sed -n 2,19p "$0"; exit 1 ;;
+  *) sed -n 2,20p "$0"; exit 1 ;;
 esac

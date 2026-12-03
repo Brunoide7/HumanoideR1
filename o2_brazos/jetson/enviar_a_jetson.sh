@@ -12,7 +12,7 @@ cd "$REPO"
 ARCHIVOS=(
   o2_brazos/alcanzar_poses.py o2_brazos/poses_o2.yaml o2_brazos/README.md
   o2_brazos/jetson/instalar_jetson.sh o2_brazos/jetson/correr.sh o2_brazos/jetson/README.md
-  robot_real/r1_comun.py robot_real/ver_estado.py robot_real/modo_seguro.py robot_real/diagnostico_arm_sdk.py robot_real/estado_robot.py
+  robot_real/r1_comun.py robot_real/ver_estado.py robot_real/modo_seguro.py robot_real/diagnostico_arm_sdk.py robot_real/estado_robot.py robot_real/quien_escucha.py
 )
 echo "Enviando a unitree@$IP:~/o2 ..."
 tar czf - "${ARCHIVOS[@]}" | ssh "unitree@$IP" 'mkdir -p ~/o2 && tar xzf - -C ~/o2 && echo "   OK: $(ls ~/o2)"'

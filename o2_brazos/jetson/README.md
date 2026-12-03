@@ -71,6 +71,7 @@ En la notebook, desde la carpeta del repo:
 | `bash o2_brazos/jetson/o2.sh verificar` | Resuelve las poses en la Jetson. No mueve nada. |
 | `bash o2_brazos/jetson/o2.sh motores` | Estado de los motores en vivo. Ctrl+C sale. |
 | `bash o2_brazos/jetson/o2.sh robot` | Estado de Unitree (fsm) y botones del control remoto que llegan, durante 15 s. No mueve nada. `robot damp` / `robot stance` cambian el estado (preguntan antes). |
+| `bash o2_brazos/jetson/o2.sh quien` | Qué programas de la red leen y escriben cada topic de motores (por ejemplo, si el firmware escucha `rt/arm_sdk`). `--todos`: todos los topics. No mueve nada. |
 | `bash o2_brazos/jetson/o2.sh diagnostico` | Por qué no obedece `rt/arm_sdk`: modo, estado de locomoción, brazos sostenidos o flojos, otros programas publicando. No mueve nada. |
 | `bash o2_brazos/jetson/o2.sh iniciar <opciones>` | Pregunta las condiciones de seguridad y arranca `alcanzar_poses.py --iface eth10 <opciones>`. Se niega si ya hay uno corriendo. |
 | `… o2.sh pausa` / `continuar` / `parar` | Las teclas `p` / `c` / `x`. |
