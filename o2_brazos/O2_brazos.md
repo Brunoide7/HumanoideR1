@@ -23,6 +23,7 @@ Responsables: Bruno y Anabella. Se actualiza el mismo día de cada avance.
 | 3 poses en el robot real | ⏳ Pendiente (ideal) | |
 | Postura de trabajo frente a la mesa | ⏳ Pendiente | |
 | Motion mode (arm SDK): brazos sobre la locomoción de Unitree | ✅ En simulación (3/12): `--motion`, rampas de peso, parada que devuelve los brazos. ⏳ Robot real | [Motion mode](#motion-mode-arm-sdk) |
+| Correr en la Jetson (sin cable, órdenes por Wi-Fi) | 🟡 Instalador listo (`jetson/`), probado en x86 contra el simulador; falta correrlo en la Jetson | [jetson/README.md](jetson/README.md) |
 | Cadena completa con casco simulado en A5 (`run_fake_demo.sh --a5`) | 🟡 Lista; falta correrla en una PC con OpenGL | |
 
 ---
@@ -261,6 +262,7 @@ Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
 - **2/12** – Simulación A5 agregada (`r1_sim.py --arm A5`, `run_fake_demo.sh --a5`). Script `alcanzar_poses.py` con IK y controlador oficiales: 3 poses, 6/6 llegadas en sim, error máx. 9,7 mm. Parada probada (teclas, Ctrl+C, corte de `rt/lowstate`). Hallazgo: el `velocity_limit` oficial no sirve como límite de velocidad (ver arriba). Simulador con `--pose-inicial colgado` (como el real): las 3 poses se alcanzan igual. Riesgo detectado: la teleop oficial sube los brazos de colgados a 90° de golpe al arrancar. En este entorno no hay OpenGL, así que la demo con casco simulado en A5 queda por correr en una PC con pantalla.
 
 - **3/12** – Motion mode (`--motion`): el script publica en `rt/arm_sdk` con rampas del peso `mode_pr` (0→100 al tomar, 100→0 al soltar) y vuelve a la pose inicial antes de soltar. El simulador escucha `rt/arm_sdk` y mezcla según el peso. En sim: 6/6 llegadas; parada con Ctrl+C a mitad de pose sin movimientos bruscos al soltar.
+- **3/12** – Jetson relevada por Wi-Fi (`unitree@10.42.0.1`): tiene internet, miniforge (con un entorno `teleimager` de otro equipo), una copia vieja del repo en `~/humanoide` (no es git) y la red de motores en `eth10`. El `.bashrc` carga ROS Foxy y un `CYCLONEDDS_URI`: hay que correr con entorno limpio. Instalador `jetson/instalar_jetson.sh` (entorno conda `o2` propio, `cyclonedds` compilado contra CycloneDDS 0.10.5) y `jetson/correr.sh`.
 
 ## Pendientes
 
@@ -269,4 +271,6 @@ Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
 - [ ] Postura de trabajo frente a la mesa: barrido de alcance del A5 con la IK y recomendación de altura y distancia de la mesa, para escenografía.
 - [ ] Integración: arranque de la teleop real desde la pose actual (no ir a 0 de golpe).
 - [ ] Motion mode en el robot real: escalones y preguntas de [Motion mode](#motion-mode-arm-sdk).
+- [ ] Jetson: instalar, `--solo-verificar` y `ver_estado.py eth10`; después, el lanzador de órdenes por Wi-Fi (el programa no puede depender del ssh).
+- [ ] Reunión del 4/12: en el evento no hay cable; la teleoperación con casco también tiene que correr en la Jetson o la PC ir cableada. Plantearlo con O1 y G2.
 - [ ] Reunión del 4/12: acordar con O1 el formato de las poses de muñeca (sistema de referencia de arriba) y el `velocity_limit` de la teleoperación real.
