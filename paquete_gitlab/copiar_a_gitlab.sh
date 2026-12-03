@@ -10,7 +10,11 @@
 #   igual al nuestro                        -> no hace nada
 #   igual a alguna versión anterior nuestra
 #   (o a la original del equipo)            -> lo reemplaza
-#   otro contenido (alguien lo editó)       -> NO lo toca: deja un parche en ~/parches_o2/
+#   otro contenido (alguien lo editó):
+#       si de nuestro lado no cambió desde la última copia, o ya tiene nuestros cambios -> lo deja
+#       si no                                    -> NO lo toca: deja un parche en ~/parches_o2/
+#                                                   con nuestros cambios desde la última copia
+# La "última copia" se guarda en <destino>/.git/o2_paquete_base (no se sube al repo).
 # Se puede correr las veces que haga falta (por ejemplo, después de cada git pull de este repo).
 set -euo pipefail
 
@@ -39,6 +43,11 @@ fi
 echo "Rama de destino: $(git -C "$DESTINO" branch --show-current)"
 echo
 
+# commit de este repo que se copió la última vez (9f39347 = la primera copia, del 3/12)
+MARCA="$DESTINO/.git/o2_paquete_base"
+BASE="$(cat "$MARCA" 2>/dev/null || echo 9f39347)"
+git -C "$ORIGEN" cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=""
+echo "Última copia: ${BASE:-(ninguna)}"
 PARCHES="$HOME/parches_o2"
 rm -rf "$PARCHES"
 CONFLICTOS=0
@@ -56,18 +65,26 @@ copiar() {
     echo "   = $dst_rel"; return
   fi
   # ¿es alguna versión que salió de este repo? (incluye la original del equipo, que está en la historia)
-  local c base=""
+  local c
   for c in $(git -C "$ORIGEN" rev-list HEAD -- "$rel"); do
     if [ "$(git -C "$ORIGEN" show "$c:$rel" 2>/dev/null | sha256sum | cut -c1-64)" = "$s_dst" ]; then
       cp -p "$de" "$a"; echo "   ~ $dst_rel (actualizado)"; return
     fi
-    # base del parche: la última versión distinta de la actual
-    if [ -z "$base" ] && ! git -C "$ORIGEN" show "$c:$rel" 2>/dev/null | cmp -s - "$de"; then base="$c"; fi
   done
+  # Editado en el destino. Base del parche: lo que se copió la última vez (o, si no estaba, la primera versión).
+  local base="$BASE"
+  if [ -z "$base" ] || ! git -C "$ORIGEN" cat-file -e "$base:$rel" 2>/dev/null; then
+    base="$(git -C "$ORIGEN" rev-list HEAD -- "$rel" | tail -1)"
+  fi
+  if git -C "$ORIGEN" show "$base:$rel" 2>/dev/null | cmp -s - "$de"; then
+    echo "   = $dst_rel (editado en el destino; de nuestro lado no cambió)"; return
+  fi
   mkdir -p "$PARCHES"
   local nombre; nombre="$(echo "$dst_rel" | tr '/' '_').patch"
-  if [ -n "$base" ]; then
-    git -C "$ORIGEN" diff "$base" -- "$rel" | sed "s#a/$rel#a/$dst_rel#; s#b/$rel#b/$dst_rel#" > "$PARCHES/$nombre"
+  git -C "$ORIGEN" diff "$base" -- "$rel" | sed "s#a/$rel#a/$dst_rel#; s#b/$rel#b/$dst_rel#" > "$PARCHES/$nombre"
+  if git -C "$DESTINO" apply --check -R "$PARCHES/$nombre" 2>/dev/null; then
+    rm -f "$PARCHES/$nombre"
+    echo "   = $dst_rel (editado en el destino; ya tiene nuestros cambios)"; return
   fi
   echo "   ! $dst_rel fue editado en el destino: NO lo toco. Parche: $PARCHES/$nombre"
   CONFLICTOS=1
@@ -100,7 +117,10 @@ if [ "$CONFLICTOS" = 1 ]; then
   echo "desde $DESTINO, por cada parche de ~/parches_o2/:"
   echo "   git apply --3way ~/parches_o2/<archivo>.patch"
   echo "(si dice 'Retrocediendo a la aplicación...' sin otro error, se aplicó bien)"
+  echo "Después volvé a correr este script: tiene que terminar sin avisos."
   echo
+else
+  git -C "$ORIGEN" rev-parse HEAD > "$MARCA"
 fi
 echo "Listo. No se hizo commit. Para subirlo:"
 echo "   cd $DESTINO && git add o2_brazos robot_real sim .gitignore && git commit -m \"O2: ...\""
