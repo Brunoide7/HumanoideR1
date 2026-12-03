@@ -17,4 +17,4 @@ ARCHIVOS=(
 echo "Enviando a unitree@$IP:~/o2 ..."
 tar czf - "${ARCHIVOS[@]}" | ssh "unitree@$IP" 'mkdir -p ~/o2 && tar xzf - -C ~/o2 && echo "   OK: $(ls ~/o2)"'
 echo "Listo. Para instalar (una vez):"
-echo "   ssh -t unitree@$IP bash ~/o2/o2_brazos/jetson/instalar_jetson.sh"
+echo "   ssh -t unitree@$IP 'bash ~/o2/o2_brazos/jetson/instalar_jetson.sh'"

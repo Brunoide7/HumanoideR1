@@ -25,7 +25,7 @@ bash o2_brazos/jetson/enviar_a_jetson.sh
 ```
 
 ```bash
-ssh -t unitree@10.42.0.1 bash ~/o2/o2_brazos/jetson/instalar_jetson.sh
+ssh -t unitree@10.42.0.1 'bash ~/o2/o2_brazos/jetson/instalar_jetson.sh'
 ```
 
 Tarda unos minutos: baja unos 500 MB y compila `cyclonedds`. Termina con `imports OK`.
