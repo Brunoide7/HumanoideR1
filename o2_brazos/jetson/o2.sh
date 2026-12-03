@@ -17,6 +17,8 @@
 set -euo pipefail
 IP="${O2_IP:-192.168.123.164}"
 SES=o2
+# tmux del entorno o2 (el apt de la Jetson tiene dependencias rotas de fábrica; no lo tocamos)
+TM='$([ -x ~/miniforge3/envs/o2/bin/tmux ] && echo ~/miniforge3/envs/o2/bin/tmux || echo tmux)'
 LOG='~/o2/o2_brazos/jetson/o2.log'
 CORRER='bash ~/o2/o2_brazos/jetson/correr.sh'
 IFACE="${O2_IFACE_ARG:---iface eth10}"   # (para probar contra el simulador: O2_IFACE_ARG=--sim)
@@ -29,9 +31,9 @@ else
   remoto_tty() { ssh -t -o ConnectTimeout=5 "unitree@$IP" "$1"; }
 fi
 
-corriendo() { remoto "tmux has-session -t $SES 2>/dev/null && tmux list-panes -t $SES -F '#{pane_dead}' | grep -q 0"; }
-existe() { remoto "tmux has-session -t $SES 2>/dev/null"; }
-teclas() { existe || { echo "No hay ningún programa corriendo en la Jetson."; exit 1; }; remoto "tmux send-keys -t $SES $*"; }
+corriendo() { remoto "$TM has-session -t $SES 2>/dev/null && $TM list-panes -t $SES -F '#{pane_dead}' | grep -q 0"; }
+existe() { remoto "$TM has-session -t $SES 2>/dev/null"; }
+teclas() { existe || { echo "No hay ningún programa corriendo en la Jetson."; exit 1; }; remoto "$TM send-keys -t $SES $*"; }
 
 orden="${1:-}"; shift || true
 case "$orden" in
@@ -40,7 +42,7 @@ case "$orden" in
   motores)
     remoto_tty "$CORRER robot_real/ver_estado.py eth10 $*" ;;
   iniciar)
-    remoto "command -v tmux >/dev/null" || { echo "Falta tmux en la Jetson: sudo apt install tmux"; exit 1; }
+    remoto "command -v $TM >/dev/null" || { echo "Falta tmux en la Jetson: bash ~/o2/o2_brazos/jetson/instalar_jetson.sh"; exit 1; }
     if corriendo; then
       echo "Ya hay un programa corriendo en la Jetson (sesión '$SES'). Miralo con: bash $0 ver"; exit 1
     fi
@@ -50,14 +52,14 @@ case "$orden" in
     read -r -p "  Escribí SI para continuar: " r
     [ "$r" = "SI" ] || { echo "Cancelado."; exit 1; }
     args=""; for x in "$@"; do args+=" $(printf '%q' "$x")"; done
-    remoto "tmux kill-session -t $SES 2>/dev/null; : > $LOG
-      tmux new-session -d -s $SES -x 160 -y 50 \"$CORRER o2_brazos/alcanzar_poses.py $IFACE$args; echo; echo '== programa terminado =='\"
-      tmux set-option -t $SES remain-on-exit on >/dev/null
-      tmux pipe-pane -t $SES -o 'cat >> $LOG'"
+    remoto "$TM kill-session -t $SES 2>/dev/null; : > $LOG
+      $TM new-session -d -s $SES -x 160 -y 50 \"$CORRER o2_brazos/alcanzar_poses.py $IFACE$args; echo; echo '== programa terminado =='\"
+      $TM set-option -t $SES remain-on-exit on >/dev/null
+      $TM pipe-pane -t $SES -o 'cat >> $LOG'"
     # el script pregunta SI antes de tomar el robot: se lo damos (ya se confirmó acá)
     for _ in $(seq 60); do
       sleep 1
-      if remoto "grep -q 'Escribí SI' $LOG"; then remoto "tmux send-keys -t $SES SI Enter"; break; fi
+      if remoto "grep -q 'Escribí SI' $LOG"; then remoto "$TM send-keys -t $SES SI Enter"; break; fi
       remoto "grep -qE 'Traceback|Error|Cancelado|Secuencia|Sosteniendo' $LOG" && break
     done
     sleep 2; remoto "tail -n 15 $LOG"
@@ -68,9 +70,9 @@ case "$orden" in
   enter)     teclas Enter; echo "Enter enviado" ;;
   si)        teclas SI Enter; echo "SI enviado" ;;
   log)       remoto "tail -n ${1:-25} $LOG" ;;
-  ver)       remoto_tty "tmux attach -t $SES" ;;
+  ver)       remoto_tty "$TM attach -t $SES" ;;
   terminar)
     if corriendo; then echo "El programa sigue corriendo: primero 'parar' (y 'enter' si lo pide)."; exit 1; fi
-    remoto "tmux kill-session -t $SES 2>/dev/null"; echo "sesión cerrada" ;;
+    remoto "$TM kill-session -t $SES 2>/dev/null"; echo "sesión cerrada" ;;
   *) sed -n 2,17p "$0"; exit 1 ;;
 esac

@@ -62,7 +62,7 @@ bash ~/o2/o2_brazos/jetson/correr.sh o2_brazos/alcanzar_poses.py --iface eth10 -
 
 El programa corre en la Jetson dentro de una sesión `tmux` llamada `o2`. **Si se corta el Wi-Fi o se
 cierra la notebook, el programa sigue**: termina su secuencia o se detiene de forma segura. Desde la
-notebook se mandan solo órdenes cortas. Necesita `tmux` en la Jetson (`sudo apt install tmux`, una vez).
+notebook se mandan solo órdenes cortas. Usa el `tmux` que el instalador pone en el entorno `o2` (no el de apt: el apt de la Jetson tiene dependencias rotas de fábrica, entre `chrony` y `systemd-timesyncd`, y no hay que tocarlo).
 
 En la notebook, desde la carpeta del repo:
 

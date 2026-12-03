@@ -33,9 +33,11 @@ echo "== 1/4 entorno $ENV"
 if [ ! -x "$PY" ]; then
   "$CONDA" create -y -p "$ENV" -c conda-forge --override-channels \
       python=3.10 pinocchio=3.1.0 numpy=1.26.4 casadi "cyclonedds>=0.10,<0.11" \
-      pyyaml matplotlib pyzmq tornado pillow c-compiler
+      pyyaml matplotlib pyzmq tornado pillow c-compiler tmux
 else
   echo "   ya existe"
+  # tmux (para o2.sh) va en el entorno: el apt de la Jetson tiene dependencias rotas de fábrica
+  [ -x "$ENV/bin/tmux" ] || "$CONDA" install -y -p "$ENV" -c conda-forge --override-channels tmux
 fi
 PIP=("$PY" -m pip)
 
