@@ -51,11 +51,8 @@ copiar() {  # copiar <ruta relativa en origen> [ruta relativa en destino]
 
 echo "== o2_brazos/"
 for f in README.md alcanzar_poses.py poses_o2.yaml O2_brazos.md guia_o2.html; do copiar "o2_brazos/$f"; done
-for d in "$ORIGEN"/o2_brazos/resultados/*_sim; do
-  [ -d "$d" ] || continue
-  r="o2_brazos/resultados/$(basename "$d")"
-  for f in resultados.csv resumen.md serie.csv; do [ -f "$d/$f" ] && copiar "$r/$f"; done
-done
+# Solo las corridas que están en git (las de referencia), no las corridas locales de prueba.
+git -C "$ORIGEN" ls-files o2_brazos/resultados | while read -r f; do copiar "$f"; done
 
 echo "== robot_real/ (herramientas mínimas)"
 for f in r1_comun.py ver_estado.py modo_seguro.py; do copiar "robot_real/$f"; done
