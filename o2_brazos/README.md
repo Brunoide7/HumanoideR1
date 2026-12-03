@@ -42,6 +42,19 @@ de la guía (sección “Robot real”). El cambio respecto de la simulación es
 ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface <interfaz-ethernet>
 ```
 
+## Motion mode (brazos sobre la locomoción de Unitree)
+
+Con `--motion` el script publica en `rt/arm_sdk` en vez de `rt/lowcmd`. El control de Unitree sigue
+activo: piernas, equilibrio, joystick y app. Toma y devuelve los brazos con una rampa de peso
+(`mode_pr`, 0 a 100). Se prueba igual en la simulación:
+
+```bash
+~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim --motion
+```
+
+En el robot real va por escalones (colgado, parado, caminando): ver la guía, sección “Motion mode”,
+y `O2_brazos.md`.
+
 ## Archivos
 
 | Archivo | Para qué |

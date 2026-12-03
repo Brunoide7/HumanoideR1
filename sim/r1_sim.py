@@ -4,7 +4,10 @@ Simulador MuJoCo del Unitree R1 (brazos A7 o A5, opción --arm) que se comporta 
 frente a xr_teleoperate:
 
   * DDS (unitree_sdk2py, dominio 1 = modo --sim de xr_teleoperate):
-      - suscribe  rt/lowcmd   (unitree_hg LowCmd_, 35 motores)
+      - suscribe  rt/lowcmd   (unitree_hg LowCmd_, 35 motores)          -> debug mode
+      - suscribe  rt/arm_sdk  (mismo mensaje, brazos/cabeza/cintura)   -> motion mode: se mezcla con
+                  el control "de Unitree" según mode_pr (0..100). Como el torso del sim está fijo, el
+                  control de Unitree se simula como un PD que sostiene la pose inicial (no hay equilibrio).
       - publica   rt/lowstate (unitree_hg LowState_)
   * Cámara de cabeza estéreo servida con teleimager (ZMQ :55555, config :60000),
     igual que el servidor de imágenes que corre en el robot.
@@ -202,12 +205,37 @@ class DDSBridge:
         self.last_cmd_time = None
         self.cmd_count = 0
 
+        # motion mode (rt/arm_sdk): comando aparte + peso de mezcla (mode_pr / 100)
+        self.sdk_q = self.q_des.copy()
+        self.sdk_dq = np.zeros(NUM_MOTORS)
+        self.sdk_kp = np.zeros(NUM_MOTORS)
+        self.sdk_kd = np.zeros(NUM_MOTORS)
+        self.sdk_tau = np.zeros(NUM_MOTORS)
+        self.sdk_w = 0.0
+        self.sdk_count = 0
+
         self.state = unitree_hg_msg_dds__LowState_()
         self.state.mode_machine = 1
         self.pub = ChannelPublisher("rt/lowstate", LowState_)
         self.pub.Init()
         self.sub = ChannelSubscriber("rt/lowcmd", LowCmd_)
         self.sub.Init(self._on_lowcmd, 10)
+        self.sub_sdk = ChannelSubscriber("rt/arm_sdk", LowCmd_)
+        self.sub_sdk.Init(self._on_arm_sdk, 10)
+
+    def _on_arm_sdk(self, msg):
+        with self.lock:
+            for idx in self.map:
+                mc = msg.motor_cmd[idx]
+                if mc.mode == 0:
+                    continue
+                self.sdk_q[idx], self.sdk_dq[idx] = mc.q, mc.dq
+                self.sdk_kp[idx], self.sdk_kd[idx], self.sdk_tau[idx] = mc.kp, mc.kd, mc.tau
+            w = float(np.clip(msg.mode_pr / 100.0, 0.0, 1.0))
+            if (w > 0) != (self.sdk_w > 0):
+                print(f"[r1_sim] rt/arm_sdk: peso {'tomado' if w > 0 else 'liberado'} ({msg.mode_pr})", flush=True)
+            self.sdk_w = w
+            self.sdk_count += 1
 
     def _on_lowcmd(self, msg):
         with self.lock:
@@ -224,8 +252,13 @@ class DDSBridge:
         d = self.d
         d.qfrc_applied[:] = 0
         with self.lock:
+            w = self.sdk_w
             for idx, (qa, da, lim) in self.map.items():
                 t = self.tau[idx] + self.kp[idx] * (self.q_des[idx] - d.qpos[qa]) + self.kd[idx] * (self.dq_des[idx] - d.qvel[da])
+                if w > 0:
+                    t_sdk = (self.sdk_tau[idx] + self.sdk_kp[idx] * (self.sdk_q[idx] - d.qpos[qa])
+                             + self.sdk_kd[idx] * (self.sdk_dq[idx] - d.qvel[da]))
+                    t = (1 - w) * t + w * t_sdk
                 d.qfrc_applied[da] = np.clip(t, -lim, lim)
             # gravedad compensada "de fábrica" como hace el firmware con tau ff ~0:
             # no la compensamos: el PD con kp alto de xr_teleoperate la absorbe (igual que en el real)
@@ -337,7 +370,7 @@ def main():
     print(f"[r1_sim] R1 {args.arm}, pose inicial '{args.pose_inicial}': modelo OK: {model.nq} qpos, {model.nbody} cuerpos, dt={model.opt.timestep}", flush=True)
 
     bridge = DDSBridge(model, data, args.domain, args.iface)
-    print(f"[r1_sim] DDS dominio {args.domain} en '{args.iface}': sub rt/lowcmd, pub rt/lowstate", flush=True)
+    print(f"[r1_sim] DDS dominio {args.domain} en '{args.iface}': sub rt/lowcmd y rt/arm_sdk, pub rt/lowstate", flush=True)
 
     # Objetos libres (para resetear la mesada con la tecla 'o')
     free_q = [model.jnt_qposadr[j] for j in range(model.njnt) if model.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE]
@@ -431,7 +464,8 @@ def main():
             if now >= next_log:
                 next_log = now + 5.0
                 age = "nunca" if bridge.last_cmd_time is None else f"hace {time.time() - bridge.last_cmd_time:.2f}s"
-                print(f"[r1_sim] t={sim_t:7.1f}s  lowcmd recibidos={bridge.cmd_count} (último {age})", flush=True)
+                print(f"[r1_sim] t={sim_t:7.1f}s  lowcmd recibidos={bridge.cmd_count} (último {age})  "
+                      f"arm_sdk recibidos={bridge.sdk_count} (peso {bridge.sdk_w * 100:.0f})", flush=True)
     except KeyboardInterrupt:
         pass
     finally:

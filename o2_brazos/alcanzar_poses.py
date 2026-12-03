@@ -11,6 +11,14 @@ El MISMO script corre en simulación y en el robot real:
   Robot real (COLGADO, en debug mode, con alguien en el control remoto):
       python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0
 
+Dos modos de control (opción --motion):
+  debug mode (por defecto)  publica rt/lowcmd con TODOS los motores; se apaga el control de
+                            Unitree (equilibrio): el robot tiene que estar colgado.
+  motion mode (--motion)    publica rt/arm_sdk solo para brazos, cabeza y cintura; Unitree sigue
+                            manejando piernas y equilibrio (joystick y app funcionan). El campo
+                            mode_pr es el peso 0..100 de nuestro comando sobre el de Unitree: se
+                            sube en rampa al empezar y se baja en rampa al terminar o en una PARADA.
+
 Seguridad:
   * Antes de mover, resuelve la IK de TODAS las poses y descarta las inalcanzables o pegadas a
     los límites articulares (no se mandan).
@@ -23,9 +31,10 @@ Seguridad:
   * Monitor a 100 Hz: si se corta rt/lowstate, si una articulación pasa su límite o si el brazo
     no sigue al objetivo (choque/bloqueo) → PARADA.
   * Teclado: p = pausa (congela), c = continuar, x = PARADA.  Ctrl+C = PARADA.
-    PARADA = los brazos se congelan en la posición actual. Después: damping con el control remoto.
+    PARADA en debug mode  = los brazos se congelan en la posición actual. Después: damping con el control remoto.
+    PARADA en motion mode = se congelan y se le devuelven los brazos a Unitree (peso a 0 en rampa).
 
-Salidas en o2_brazos/resultados/<fecha>_<sim|real>/:
+Salidas en o2_brazos/resultados/<fecha>_<sim|real>[_motion]/:
   resultados.csv  una fila por pose y brazo (pedido, IK, alcanzado, errores, margen a límites)
   serie.csv       serie temporal a 50 Hz (objetivo y medido de las 10 articulaciones)
   resumen.md      tabla para la documentación
@@ -60,6 +69,10 @@ def parse_args():
     modo.add_argument("--sim", action="store_true", help="simulación (DDS dominio 1)")
     modo.add_argument("--iface", help="robot REAL: interfaz cableada al robot (DDS dominio 0)")
     ap.add_argument("--sim-iface", default=None, help="interfaz DDS en simulación (por defecto: autodetectar)")
+    ap.add_argument("--motion", action="store_true",
+                    help="motion mode: rt/arm_sdk sobre la locomoción de Unitree (si no: debug mode, rt/lowcmd)")
+    ap.add_argument("--rampa", type=float, default=2.0,
+                    help="[s] motion mode: duración de la rampa del peso mode_pr (0→100 al empezar, 100→0 al terminar)")
     ap.add_argument("--poses", default=os.path.join(AQUI, "poses_o2.yaml"))
     ap.add_argument("--vel", type=float, default=None, help="límite de velocidad articular [rad/s]")
     ap.add_argument("--salto-max", type=float, default=10.0,
@@ -79,6 +92,7 @@ def parse_args():
         a.kp_escala = 1.0 if a.sim else 0.5
     a.vel = float(np.clip(a.vel, 0.05, 1.0))
     a.kp_escala = float(np.clip(a.kp_escala, 0.2, 1.0))
+    a.rampa = float(np.clip(a.rampa, 1.0, 5.0))
     return a
 
 
@@ -143,7 +157,8 @@ class Parada(Exception):
 # ---------------------------------------------------------------------------------------------
 def main():
     a = parse_args()
-    modo = "sim" if a.sim else "real"
+    modo = ("sim" if a.sim else "real") + ("_motion" if a.motion else "")
+    nombre_modo = "motion mode (rt/arm_sdk)" if a.motion else "debug mode (rt/lowcmd)"
 
     # xr_teleoperate usa rutas relativas a teleop/ (URDF y caché de la IK)
     os.chdir(TELEOP)
@@ -207,11 +222,11 @@ def main():
     if not validas:
         sys.exit("Ninguna pose es alcanzable con estos límites. No se mueve nada.")
 
-    # ---- 2) DDS + modo debug
+    # ---- 2) DDS + modo de control
     from unitree_sdk2py.core.channel import ChannelFactoryInitialize
     if a.sim:
         ChannelFactoryInitialize(1, a.sim_iface)
-    else:
+    elif not a.motion:
         print("\n!!! ROBOT REAL: se apaga el control de equilibrio (debug mode).")
         print("    ¿Robot COLGADO o sentado y sujeto?  ¿Alguien con el control remoto, sin otra tarea?")
         if input("    Escribí SI para continuar: ").strip() != "SI":
@@ -220,13 +235,51 @@ def main():
         from teleop.utils.motion_switcher import MotionSwitcher
         status, _ = MotionSwitcher().Enter_Debug_Mode()
         print(f"   debug mode: status={status}")
+    else:
+        print("\n!!! ROBOT REAL en motion mode: Unitree mantiene piernas y equilibrio; nosotros, los brazos.")
+        print("    ¿Robot en su modo de locomoción, colgado o con la grúa lista?  ¿Alguien con el control remoto?")
+        print("    Mientras corre esto, NO caminar con el joystick salvo que la prueba lo indique.")
+        if input("    Escribí SI para continuar: ").strip() != "SI":
+            sys.exit("Cancelado.")
+        ChannelFactoryInitialize(0, a.iface)
+        # Si el robot quedó en debug mode (de una corrida anterior sin reiniciar), arm_sdk no hace nada.
+        try:
+            from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
+            msc = MotionSwitcherClient()
+            msc.SetTimeout(2.0)
+            msc.Init()
+            status, res = msc.CheckMode()
+            nombre = (res or {}).get("name", "")
+            print(f"   modo del robot: '{nombre}' (status={status})")
+            if status == 0 and not nombre:
+                sys.exit("El robot está en debug mode (sin control de Unitree): reinicialo antes de usar --motion.")
+        except SystemExit:
+            raise
+        except Exception as ex:
+            print(f"   no se pudo consultar el modo del robot ({ex}).")
+            if input("   ¿Seguro que está en su modo de locomoción? Escribí SI: ").strip() != "SI":
+                sys.exit("Cancelado.")
 
     from teleop.robot_control.robot_arm import R1_A5_ArmController, R1_A5_JointArmIndex, R1_A5_LowState, R1_A5_Num_Motors
 
     class ControladorSeguro(R1_A5_ArmController):
-        """El controlador oficial, con 2 cambios: arranca sosteniendo la pose actual (no va a cero)
-        y su límite de salto por defecto es el nuestro (el oficial: 30 rad/s)."""
+        """El controlador oficial, con estos cambios:
+          * arranca sosteniendo la pose actual (el oficial va a cero de golpe);
+          * su límite de salto por defecto es el nuestro (el oficial: 30 rad/s);
+          * motion mode: el peso mode_pr sube 0→100 en rampa sosteniendo la pose actual (el oficial
+            lo pone en 100 de una y lleva cabeza y cintura a cero)."""
         VEL = a.salto_max
+
+        def ctrl_head_and_waist_go_home(self, duration=3.0):
+            if not self.motion_mode:
+                return super().ctrl_head_and_waist_go_home(duration)
+            # self.msg ya tiene q = pose medida en todos los motores de arm_sdk
+            pasos = max(1, int(a.rampa / self.control_dt))
+            for k in range(pasos + 1):
+                self.msg.mode_pr = int(round(100 * k / pasos))
+                self.msg.crc = self.crc.Crc(self.msg)
+                self.lowcmd_publisher.Write(self.msg)
+                time.sleep(self.control_dt)
 
         def set_arm_velocity_limit(self, velocity_limit=None):
             super().set_arm_velocity_limit(self.VEL if velocity_limit is None else velocity_limit)
@@ -253,9 +306,12 @@ def main():
                 self.tauff_target = np.zeros(10)
             super()._ctrl_motor_state()
 
-    print("\n== Inicializando el controlador oficial R1_A5_ArmController (debug mode) ...", flush=True)
-    print("   (la cabeza y la cintura van a cero en 3 s)", flush=True)
-    arm = ControladorSeguro(motion_mode=False, simulation_mode=False)
+    print(f"\n== Inicializando el controlador oficial R1_A5_ArmController, {nombre_modo} ...", flush=True)
+    if a.motion:
+        print(f"   (tomando los brazos: peso de 0 a 100 en {a.rampa:.0f} s, sin moverlos)", flush=True)
+    else:
+        print("   (la cabeza y la cintura van a cero en 3 s)", flush=True)
+    arm = ControladorSeguro(motion_mode=a.motion, simulation_mode=False)
     for idx in R1_A5_JointArmIndex:
         arm.msg.motor_cmd[idx].kp *= a.kp_escala
     print(f"   velocidad máx {a.vel:.2f} rad/s ({math.degrees(a.vel):.0f}°/s), kp × {a.kp_escala:.2f}, "
@@ -285,10 +341,59 @@ def main():
         mandar(q, gravedad(q))
         return q
 
+    def volver_despacio(q_obj):
+        """Trayectoria de mínimo jerk hasta q_obj sin atender teclas (después de una PARADA).
+        Ctrl+C la corta."""
+        estado["fase"] = "volver"
+        q0 = arm.get_current_dual_arm_q()
+        dur = max(1.0, 1.875 * float(np.max(np.abs(q_obj - q0))) / a.vel)
+        ts = time.time()
+        while True:
+            s_ = min(1.0, (time.time() - ts) / dur)
+            k = 10 * s_**3 - 15 * s_**4 + 6 * s_**5
+            q_ref = q0 + k * (q_obj - q0)
+            mandar(q_ref, gravedad(q_ref))
+            if s_ >= 1.0:
+                break
+            time.sleep(0.01)
+        time.sleep(0.5)
+
+    def liberar():
+        """motion mode: devolverle los brazos a Unitree bajando el peso en rampa (sostenidos mientras).
+        Si quedaron lejos de la pose inicial (la de Unitree), primero vuelven despacio: si no, al bajar
+        el peso Unitree los llevaría a su pose a la velocidad que él quiera."""
+        if not a.motion or arm.msg.mode_pr == 0:
+            return
+        lejos = float(np.max(np.abs(arm.get_current_dual_arm_q() - q_inicio)))
+        corte = time.time() - arm.t_ultimo_estado > 0.5
+        if lejos > math.radians(5) and not corte:
+            if not a.sim:
+                print("\n>>> Los brazos quedan sostenidos donde están. Mirá que el camino de vuelta esté libre.")
+                print(">>> Enter = volver despacio a la pose inicial y devolverlos a Unitree."
+                      "  Ctrl+C = devolverlos ya (rampa de peso).")
+            try:
+                if not a.sim:
+                    input(">>> ")
+                print(f"   volviendo a la pose inicial ({math.degrees(lejos):.0f}° de distancia) ...", flush=True)
+                volver_despacio(q_inicio)
+            except (EOFError, KeyboardInterrupt):
+                print("   sin volver: devolviendo ya.", flush=True)
+        print(f"   devolviendo los brazos a Unitree (peso a 0 en {a.rampa:.0f} s) ...", flush=True)
+        estado["fase"] = "liberar"
+        congelar()
+        w0 = arm.msg.mode_pr
+        pasos = max(1, int(a.rampa / 0.01))
+        for k in range(1, pasos + 1):
+            arm.msg.mode_pr = int(round(w0 * (1 - k / pasos)))   # el hilo del controlador lo publica
+            time.sleep(0.01)
+        arm.msg.mode_pr = 0
+        time.sleep(0.5)
+        print("   brazos en manos de Unitree.", flush=True)
+
     def monitor():
         n = 0
         lejos_desde = None
-        while estado["parada"] is None:
+        while not estado.get("fin"):          # registra también después de una PARADA (p. ej. la rampa de liberar)
             q = arm.get_current_dual_arm_q()
             ahora = time.time()
             motivo = None
@@ -304,10 +409,9 @@ def main():
                     motivo = f"el brazo no sigue al objetivo ({math.degrees(seg):.0f}° durante 1.5 s): ¿choque?"
             else:
                 lejos_desde = None
-            if motivo:
+            if motivo and estado["parada"] is None:
                 estado["parada"] = motivo
                 congelar()
-                return
             if n % 2 == 0:
                 w_serie.writerow([f"{ahora - t0:.3f}", estado["fase"]]
                                  + [f"{v:.5f}" for v in estado["obj"]] + [f"{v:.5f}" for v in q])
@@ -420,6 +524,9 @@ def main():
         teclado.restaurar()
         if estado["parada"] is None:
             estado["parada"] = "fin"
+        liberar()
+        estado["fin"] = True
+        hilo_mon.join(timeout=0.5)
         f_serie.flush()
 
         # resultados
@@ -431,7 +538,7 @@ def main():
                     w.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in r.items()})
             with open(os.path.join(carpeta, "resumen.md"), "w") as f:
                 f.write(f"# Resultado alcanzar_poses ({modo}, {sello})\n\n")
-                f.write(f"Velocidad máx {a.vel} rad/s · kp × {a.kp_escala} · tolerancia de llegada {a.tol_llegada}° · "
+                f.write(f"Modo: {nombre_modo} · velocidad máx {a.vel} rad/s · kp × {a.kp_escala} · tolerancia de llegada {a.tol_llegada}° · "
                         f"parada: {estado['parada']}\n\n")
                 f.write("| ciclo | pose | brazo | pedido (m) | alcanzado (m) | error pos (mm) | error orient. (°) | "
                         "margen límites (°) | tiempo (s) | llegó |\n|---|---|---|---|---|---|---|---|---|---|\n")
@@ -446,7 +553,7 @@ def main():
                   f"({sum(r['llego'] for r in filas)}/{len(filas)} llegaron)")
         print(f"   registros en {os.path.relpath(carpeta, REPO)}/")
 
-        if a.sim:
+        if a.sim or a.motion:
             time.sleep(0.5)
         else:
             print("\n>>> Poné DAMPING con el control remoto. Mientras tanto los brazos se mantienen.")

@@ -209,6 +209,7 @@ details summary{cursor:pointer;font-weight:600}
     <li><a href="#resultados">Leer los resultados</a></li>
     <li><a href="#poses">Cambiar las poses</a></li>
     <li class="r"><a href="#real">Robot real</a></li>
+    <li class="r"><a href="#motion">Motion mode</a></li>
     <li class="r"><a href="#parada">Parada de emergencia</a></li>
     <li><a href="#problemas">Problemas conocidos</a></li>
     <li><a href="#archivos">Archivos</a></li>
@@ -328,6 +329,8 @@ details summary{cursor:pointer;font-weight:600}
     <tr><td><code>--kp-escala</code></td><td>Multiplica las ganancias oficiales (0,2 a 1,0). Más bajo = más blando.</td><td class="n">1,0 sim · 0,5 real</td></tr>
     <tr><td><code>--timeout</code></td><td>Segundos máximos para llegar a cada pose.</td><td class="n">20</td></tr>
     <tr><td><code>--tol-llegada</code></td><td>Error articular para considerar que llegó, en grados.</td><td class="n">2</td></tr>
+    <tr><td><code>--motion</code></td><td>Motion mode: brazos por <code>rt/arm_sdk</code> sobre la locomoción de Unitree. Ver <a href="#motion">Motion mode</a>.</td><td>debug mode</td></tr>
+    <tr><td><code>--rampa</code></td><td>Con <code>--motion</code>: segundos para tomar y para devolver los brazos.</td><td class="n">2</td></tr>
     <tr><td><code>--tol-ik</code>, <code>--margen</code></td><td>Una pose se descarta si la IK erra más de esto (mm) o queda a menos de este margen de un límite (°).</td><td class="n">25 mm · 5°</td></tr>
   </table></div>
 </section>
@@ -493,13 +496,74 @@ details summary{cursor:pointer;font-weight:600}
   </table></div>
 </section>
 
+<section id="motion" class="real">
+  <h2>Motion mode: brazos sobre la locomoción</h2>
+  <p class="lead">El robot sigue en su modo normal: Unitree maneja piernas y equilibrio, y el joystick y la app lo hacen caminar. Nosotros comandamos solo brazos, cabeza y cintura.</p>
+  <p>Es el paso siguiente al sprint, que sigue en debug mode. Se activa con <code>--motion</code>; el resto del script (IK, trayectoria, límites, monitor) es igual.</p>
+  <div class="tabla"><table>
+    <tr><th></th><th>Debug mode (por defecto)</th><th>Motion mode (<code>--motion</code>)</th></tr>
+    <tr><td>Control de Unitree</td><td>Apagado</td><td>Activo: equilibrio, joystick, app</td></tr>
+    <tr><td>Publicamos en</td><td><code>rt/lowcmd</code>, todos los motores</td><td><code>rt/arm_sdk</code>, solo el tren superior</td></tr>
+    <tr><td>Robot</td><td>Colgado sí o sí</td><td>Colgado al principio; después, parado y caminando</td></tr>
+    <tr><td>Al terminar</td><td>Damping, Enter y reiniciar</td><td>Le devuelve los brazos a Unitree y sigue normal</td></tr>
+  </table></div>
+
+  <h3>El peso: cómo se pasan los brazos de un control al otro</h3>
+  <p>Cada mensaje de <code>rt/arm_sdk</code> lleva un peso de 0 a 100 (<code>mode_pr</code>). Con 0 los brazos son de Unitree; con 100, nuestros. El script nunca lo cambia de golpe:</p>
+  <figure>
+    <svg viewBox="0 0 720 220" role="img" aria-labelledby="peso-t">
+      <title id="peso-t">El peso sube de 0 a 100 en 2 segundos sin mover los brazos, se mantiene durante las poses, los brazos vuelven a la pose inicial y el peso baja a 0 en 2 segundos</title>
+      <line x1="60" y1="170" x2="690" y2="170" stroke="var(--linea)" stroke-width="1.5"/>
+      <line x1="60" y1="30" x2="60" y2="170" stroke="var(--linea)" stroke-width="1.5"/>
+      <text x="22" y="54" font-size="13" fill="var(--acero)" font-family="Archivo, sans-serif">100</text>
+      <text x="36" y="174" font-size="13" fill="var(--acero)" font-family="Archivo, sans-serif">0</text>
+      <rect x="160" y="50" width="380" height="120" fill="var(--sim-suave)"/>
+      <path d="M60 170 L100 170 L160 50 L600 50 L660 170 L690 170" fill="none" stroke="var(--tinta)" stroke-width="3"/>
+      <text x="74" y="200" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">toma: 2 s, quieto</text>
+      <text x="300" y="110" font-size="14" font-weight="700" fill="var(--tinta)" font-family="Archivo, sans-serif">las 3 poses</text>
+      <rect x="540" y="50" width="60" height="120" fill="var(--real-suave)"/>
+      <text x="570" y="104" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif" text-anchor="middle">vuelve</text>
+      <text x="570" y="120" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif" text-anchor="middle">a la pose</text>
+      <text x="570" y="136" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif" text-anchor="middle">inicial</text>
+      <text x="586" y="200" font-size="13" fill="var(--tinta)" font-family="Archivo, sans-serif">suelta: 2 s</text>
+    </svg>
+    <figcaption>Peso de nuestro comando en el tiempo. Antes de soltar, los brazos vuelven despacio a la pose en la que Unitree los tenía: así, al bajar el peso, no se mueven.</figcaption>
+  </figure>
+  <div class="aviso real"><b>Por qué volver antes de soltar</b>Si se suelta con los brazos lejos de la pose de Unitree, Unitree los lleva a su pose a la velocidad que él quiera. En la simulación eso fue a 2,5–3 rad/s; volviendo primero, a 0,01 rad/s. En el real, después de una PARADA, el script espera Enter antes de volver para que mires que el camino esté libre. Ctrl+C en ese momento los suelta sin volver.</div>
+
+  <h3>Probarlo en la simulación</h3>
+  <p>El simulador escucha también <code>rt/arm_sdk</code> y mezcla según el peso. Como su torso está fijo, prueba el tópico, las rampas y la parada, pero no el equilibrio.</p>
+  <div class="cmd"><pre>bash sim/run_sim.sh --arm A5 --pose-inicial colgado --no-camera</pre></div>
+  <div class="cmd"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim --motion</pre></div>
+  <p>En la terminal del simulador aparece <code>rt/arm_sdk: peso tomado</code> al empezar y <code>peso liberado</code> al final.</p>
+
+  <h3>En el robot real, por escalones</h3>
+  <div class="aviso alto"><b>Sin debug mode, pero no sin riesgo</b>El equilibrio lo maneja Unitree, pero mover los brazos cambia el centro de masa. Las mismas reglas: segunda persona con el control remoto, simulación antes ese día, y la grúa puesta hasta el escalón 3.</div>
+  <ol class="pasos">
+    <li><h4>Colgado, en modo locomoción</h4>
+      <p>Robot recién prendido (si se usó debug mode antes, reiniciarlo; el script se niega si lo detecta). Primero, averiguar lo que no sabemos todavía (abajo). Después, las 3 poses despacio:</p>
+      <div class="cmd"><pre>~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --motion --vel 0.2 --kp-escala 0.5</pre></div></li>
+    <li><h4>Parado, con la soga de la grúa floja pero puesta</h4><p>Sin caminar: las 3 poses. Se ve cuánto compensa el equilibrio de Unitree.</p></li>
+    <li><h4>Caminando con el joystick, brazos quietos</h4><p>Nuestro control solo sostiene una pose mientras Unitree camina.</p></li>
+    <li><h4>Mover los brazos mientras camina</h4><p>Recién después, y despacio.</p></li>
+  </ol>
+  <h3>Lo que hay que averiguar en el primer escalón</h3>
+  <div class="tabla"><table>
+    <tr><th>Pregunta</th><th>Por qué importa</th></tr>
+    <tr><td>¿Respeta el torque que mandamos (<code>tau</code>)?</td><td>Lo usamos para compensar la gravedad.</td></tr>
+    <tr><td>¿La cintura que comandamos pelea con la locomoción?</td><td>Al caminar, Unitree puede necesitar la cintura. Ver si un motor con <code>mode = 0</code> queda en sus manos.</td></tr>
+    <tr><td>¿Qué pasa si el programa se corta de golpe?</td><td>Si los brazos vuelven solos a Unitree o quedan con el último comando. Probarlo colgado con <code>kill -9</code>.</td></tr>
+    <tr><td>¿En qué modo del control remoto hay que estar?</td><td>Para el G1, Unitree indica el modo normal y no el de correr.</td></tr>
+  </table></div>
+</section>
+
 <section id="parada" class="real">
   <h2>Parada de emergencia</h2>
   <p>Hay dos niveles. El que manda es el control remoto.</p>
   <div class="tabla"><table>
     <tr><th>Qué la dispara</th><th>Qué pasa</th></tr>
     <tr><td><b>Control remoto: damping</b></td><td>Los motores quedan amortiguados. Es la parada física y la que tiene prioridad.</td></tr>
-    <tr><td>Tecla <code>x</code> o Ctrl+C</td><td>PARADA: los brazos se congelan en la posición actual, sosteniéndose.</td></tr>
+    <tr><td>Tecla <code>x</code> o Ctrl+C</td><td>PARADA: los brazos se congelan en la posición actual, sosteniéndose. En motion mode, después vuelven despacio y se le devuelven a Unitree.</td></tr>
     <tr><td>Tecla <code>p</code> / <code>c</code></td><td>Pausa (congela) / continúa desde donde quedó.</td></tr>
     <tr><td>Más de 0,5 s sin <code>rt/lowstate</code> (cable desconectado, robot apagado)</td><td>PARADA automática.</td></tr>
     <tr><td>Una articulación más de 3° fuera de su límite</td><td>PARADA automática.</td></tr>
@@ -526,12 +590,12 @@ details summary{cursor:pointer;font-weight:600}
   <h2>Archivos</h2>
   <div class="tabla"><table>
     <tr><th>Archivo</th><th>Para qué</th></tr>
-    <tr><td><code>o2_brazos/alcanzar_poses.py</code></td><td>El script de las 3 poses (sim y real).</td></tr>
+    <tr><td><code>o2_brazos/alcanzar_poses.py</code></td><td>El script de las 3 poses (sim y real, debug mode o motion mode).</td></tr>
     <tr><td><code>o2_brazos/poses_o2.yaml</code></td><td>Las poses.</td></tr>
     <tr><td><code>o2_brazos/O2_brazos.md</code></td><td>Documentación viva del objetivo: estado, articulaciones, resultados, bitácora.</td></tr>
     <tr><td><code>o2_brazos/guia_o2.html</code></td><td>Esta guía.</td></tr>
     <tr><td><code>o2_brazos/resultados/</code></td><td>Las corridas. Incluye la de referencia en simulación.</td></tr>
-    <tr><td><code>sim/r1_sim.py</code></td><td>Simulador, ahora con <code>--arm A5</code> y <code>--pose-inicial colgado</code>.</td></tr>
+    <tr><td><code>sim/r1_sim.py</code></td><td>Simulador, con <code>--arm A5</code>, <code>--pose-inicial colgado</code> y <code>rt/arm_sdk</code>.</td></tr>
     <tr><td><code>sim/run_sim.sh</code>, <code>sim/run_fake_demo.sh</code></td><td>Lanzadores; la demo acepta <code>--a5</code>.</td></tr>
     <tr><td><code>sim/setup_env.sh</code></td><td>Instalador, con respaldo para bajar micromamba desde GitHub.</td></tr>
     <tr><td><code>robot_real/ver_estado.py</code>, <code>modo_seguro.py</code>, <code>r1_comun.py</code></td><td>Mirar el estado del robot; torque cero o damping por software.</td></tr>

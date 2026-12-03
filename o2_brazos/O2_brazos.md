@@ -22,6 +22,7 @@ Responsables: Bruno y Anabella. Se actualiza el mismo día de cada avance.
 | Procedimiento para el robot real | ✅ Escrito | [Procedimiento](#procedimiento-en-el-robot-real) |
 | 3 poses en el robot real | ⏳ Pendiente (ideal) | |
 | Postura de trabajo frente a la mesa | ⏳ Pendiente | |
+| Motion mode (arm SDK): brazos sobre la locomoción de Unitree | ✅ En simulación (3/12): `--motion`, rampas de peso, parada que devuelve los brazos. ⏳ Robot real | [Motion mode](#motion-mode-arm-sdk) |
 | Cadena completa con casco simulado en A5 (`run_fake_demo.sh --a5`) | 🟡 Lista; falta correrla en una PC con OpenGL | |
 
 ---
@@ -178,6 +179,53 @@ Usa la **IK y el controlador oficiales** de xr_teleoperate (`R1_A5_ArmIK`, `R1_A
 
 ---
 
+## Motion mode (arm SDK)
+
+**Qué es:** el robot sigue en su modo normal de locomoción (servicio `ai_sport` de Unitree: piernas, equilibrio, joystick y app funcionan) y nosotros comandamos solo el tren superior publicando en `rt/arm_sdk`. Es lo que xr_teleoperate llama *motion mode* (`--motion`). El sprint sigue en debug mode; esto es el paso siguiente.
+
+| | Debug mode (por defecto) | Motion mode (`--motion`) |
+|---|---|---|
+| Control de Unitree | Apagado (`Enter_Debug_Mode`) | Activo |
+| Tópico | `rt/lowcmd`, todos los motores | `rt/arm_sdk`: brazos, cabeza y cintura |
+| Robot | Colgado sí o sí | Colgado (primeras pruebas), después parado y caminando |
+| Al terminar | Sostiene hasta damping + Enter; después hay que reiniciar | Devuelve los brazos a Unitree; el robot sigue normal |
+
+**El peso `mode_pr`:** en el R1, el mensaje de `rt/arm_sdk` lleva en `mode_pr` un peso de 0 a 100 entre nuestro comando y el de Unitree (en G1/H1 se usa un motor libre para eso). 0 = brazos de Unitree; 100 = nuestros.
+
+**Qué hace el script con `--motion`:**
+1. No apaga el control de Unitree. En el real, consulta el modo del robot y se niega si está en debug mode (hay que reiniciarlo).
+2. **Toma los brazos sin moverlos:** el peso sube de 0 a 100 en `--rampa` segundos (2 s), sosteniendo la pose medida. Cabeza y cintura quedan donde están (el oficial pone el peso en 100 de una y las lleva a 0).
+3. Hace las 3 poses igual que en debug mode (misma IK, trayectoria, límites y monitor).
+4. **Devuelve los brazos:** al terminar o en una PARADA, si los brazos están lejos de la pose inicial (la de Unitree), vuelven despacio; recién ahí el peso baja de 100 a 0 en 2 s. En el real, después de una PARADA, espera Enter antes de volver (para que el operador mire que el camino esté libre); Ctrl+C devuelve los brazos sin volver.
+
+**Por qué volver antes de soltar:** en la simulación, soltar a mitad de una pose hizo que los brazos fueran a la pose de Unitree a 2,5–3 rad/s. Volviendo primero, al soltar no se mueven (0,01 rad/s).
+
+**Cómo correrlo en simulación:** el simulador escucha también `rt/arm_sdk` y mezcla según el peso. Como su torso está fijo, el "control de Unitree" del sim es un PD que sostiene la pose inicial: prueba el tópico, las rampas y la parada, **no el equilibrio**.
+```bash
+bash sim/run_sim.sh --arm A5 --pose-inicial colgado --no-camera
+```
+```bash
+~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --sim --motion
+```
+Resultado del 3/12 (`resultados/20261203_210002_sim_motion/`): 6/6 llegadas, mismos errores que en debug mode (2,1 / 8,9 / 9,7 mm).
+
+**Lo que hay que averiguar en el robot (colgado):**
+- [ ] ¿Respeta `tau` (la compensación de gravedad) en `rt/arm_sdk`?
+- [ ] ¿La cintura que comandamos pelea con la locomoción? ¿Un motor con `mode = 0` dentro de `rt/arm_sdk` queda en manos de Unitree?
+- [ ] ¿Qué pasa si el programa se corta de golpe (sin rampa)? Probarlo matando el proceso con `kill -9`.
+- [ ] ¿En qué modo del control remoto tiene que estar? (Para el G1 Unitree indica el modo normal, no el de correr.)
+
+**Escalones en el robot real:**
+1. Colgado, en modo locomoción: las 4 preguntas de arriba y las 3 poses a velocidad baja.
+   ```bash
+   ~/micromamba/envs/tv/bin/python o2_brazos/alcanzar_poses.py --iface enx7cc2c6437ca0 --motion --vel 0.2 --kp-escala 0.5
+   ```
+2. Parado, con la soga de la grúa floja pero puesta, sin caminar: las 3 poses.
+3. Caminando con el joystick, brazos quietos en una pose.
+4. Recién después: mover los brazos mientras camina, despacio.
+
+---
+
 ## Resultados
 
 ### 2/12 – Simulación, R1 A5 (entregable mínimo)
@@ -203,10 +251,13 @@ Velocidad máx. 0,5 rad/s · kp × 1,0 · `resultados/20261202_201422_sim/`
 - **1/12** – Conexión al robot real; brazos A5 confirmados; comandos por `rt/lowcmd` (codo, brazo izquierdo por teclado, torque cero/damping); respaldo de la Jetson.
 - **2/12** – Simulación A5 agregada (`r1_sim.py --arm A5`, `run_fake_demo.sh --a5`). Script `alcanzar_poses.py` con IK y controlador oficiales: 3 poses, 6/6 llegadas en sim, error máx. 9,7 mm. Parada probada (teclas, Ctrl+C, corte de `rt/lowstate`). Hallazgo: el `velocity_limit` oficial no sirve como límite de velocidad (ver arriba). Simulador con `--pose-inicial colgado` (como el real): las 3 poses se alcanzan igual. Riesgo detectado: la teleop oficial sube los brazos de colgados a 90° de golpe al arrancar. En este entorno no hay OpenGL, así que la demo con casco simulado en A5 queda por correr en una PC con pantalla.
 
+- **3/12** – Motion mode (`--motion`): el script publica en `rt/arm_sdk` con rampas del peso `mode_pr` (0→100 al tomar, 100→0 al soltar) y vuelve a la pose inicial antes de soltar. El simulador escucha `rt/arm_sdk` y mezcla según el peso. En sim: 6/6 llegadas; parada con Ctrl+C a mitad de pose sin movimientos bruscos al soltar.
+
 ## Pendientes
 
 - [ ] Correr `bash sim/run_fake_demo.sh reach --a5` en una PC con pantalla (falta confirmar que la cadena completa con casco simulado anda en A5).
 - [ ] Robot real: procedimiento de arriba (entregable ideal) y video.
 - [ ] Postura de trabajo frente a la mesa: barrido de alcance del A5 con la IK y recomendación de altura y distancia de la mesa, para escenografía.
 - [ ] Integración: arranque de la teleop real desde la pose actual (no ir a 0 de golpe).
+- [ ] Motion mode en el robot real: escalones y preguntas de [Motion mode](#motion-mode-arm-sdk).
 - [ ] Reunión del 4/12: acordar con O1 el formato de las poses de muñeca (sistema de referencia de arriba) y el `velocity_limit` de la teleoperación real.
