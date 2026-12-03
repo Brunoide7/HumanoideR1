@@ -91,4 +91,12 @@ for t, n in cuenta.items():
     extra = ""
     if n and t == "rt/arm_sdk":
         extra = f"   peso (mode_pr) del último: {ultimo[t].mode_pr}"
-    print(f"   {t:11s} {hz:6.1f} msg/s{extra}" + ("   ← ¡OJO! hay otro programa mandando" if n else "   (nadie: bien)"))
+    print(f"   {t:11s} {hz:6.1f} msg/s{extra}" + ("   ← alguien publica (¿Unitree o otro programa? ver detalle)" if n else "   (nadie: bien)"))
+    if n:
+        m = ultimo[t]
+        activos = [i for i in range(35) if m.motor_cmd[i].mode != 0 or m.motor_cmd[i].kp > 0]
+        con_kp = [i for i in activos if m.motor_cmd[i].kp > 0]
+        print(f"      último mensaje: mode_machine={m.mode_machine} mode_pr={m.mode_pr}; "
+              f"{len(activos)} motores habilitados, {len(con_kp)} con rigidez (kp>0)")
+        if con_kp:
+            print("      con rigidez: " + ", ".join(f"{i}(kp {m.motor_cmd[i].kp:.0f})" for i in con_kp))
