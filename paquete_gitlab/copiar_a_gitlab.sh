@@ -92,12 +92,12 @@ copiar() {
 
 echo "== o2_brazos/"
 for f in README.md alcanzar_poses.py poses_o2.yaml O2_brazos.md guia_o2.html; do copiar "o2_brazos/$f"; done
-for f in README.md instalar_jetson.sh correr.sh enviar_a_jetson.sh o2.sh; do copiar "o2_brazos/jetson/$f"; done
+for f in README.md instalar_jetson.sh correr.sh sesion.sh enviar_a_jetson.sh o2.sh; do copiar "o2_brazos/jetson/$f"; done
 # Solo las corridas que están en git (las de referencia), no las corridas locales de prueba.
 for f in $(git -C "$ORIGEN" ls-files o2_brazos/resultados); do copiar "$f"; done
 
 echo "== robot_real/ (herramientas mínimas)"
-for f in r1_comun.py ver_estado.py modo_seguro.py diagnostico_arm_sdk.py estado_robot.py quien_escucha.py; do copiar "robot_real/$f"; done
+for f in r1_comun.py ver_estado.py modo_seguro.py diagnostico_arm_sdk.py estado_robot.py quien_escucha.py soltar_brazos.py; do copiar "robot_real/$f"; done
 [ -f "$DESTINO/robot_real/README.md" ] || copiar paquete_gitlab/robot_real_README.md robot_real/README.md
 
 echo "== sim/"

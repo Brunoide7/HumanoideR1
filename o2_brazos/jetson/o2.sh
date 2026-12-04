@@ -9,6 +9,7 @@
 #   bash o2_brazos/jetson/o2.sh diagnostico                   # por qué no obedece arm_sdk (solo lee)
 #   bash o2_brazos/jetson/o2.sh robot [ver|damp|stance|locomocion] # estado de Unitree y botones del control; cambiarlo
 #   bash o2_brazos/jetson/o2.sh quien [--todos]               # qué programas leen/escriben cada topic (solo escucha)
+#   bash o2_brazos/jetson/o2.sh soltar                        # devuelve los brazos a Unitree si quedaron tomados
 #   bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2    # arranca alcanzar_poses.py con esas opciones
 #   bash o2_brazos/jetson/o2.sh pausa | continuar | parar     # = teclas p / c / x
 #   bash o2_brazos/jetson/o2.sh enter                         # Enter (después de una PARADA)
@@ -58,6 +59,9 @@ case "$orden" in
   diagnostico)
     if corriendo; then echo "Primero cerrá el programa que está corriendo (parar / terminar)."; exit 1; fi
     remoto "$CORRER robot_real/diagnostico_arm_sdk.py eth10 $*" ;;
+  soltar)
+    if corriendo; then echo "El programa sigue corriendo: usá parar (y enter si lo pide)."; exit 1; fi
+    remoto "$CORRER robot_real/soltar_brazos.py eth10 $*" ;;
   quien)
     remoto "$CORRER robot_real/quien_escucha.py eth10 $*" ;;
   robot)
@@ -86,7 +90,7 @@ case "$orden" in
     [ "$r" = "SI" ] || { echo "Cancelado."; exit 1; }
     args=""; for x in "$@"; do args+=" $(printf '%q' "$x")"; done
     remoto "$TM kill-session -t $SES 2>/dev/null; : > $LOG
-      $TM new-session -d -s $SES -x 160 -y 50 \"$CORRER o2_brazos/alcanzar_poses.py $IFACE$args; echo; echo '== programa terminado =='\"
+      $TM new-session -d -s $SES -x 160 -y 50 \"bash ~/o2/o2_brazos/jetson/sesion.sh $IFACE$args\"
       $TM set-option -t $SES remain-on-exit on >/dev/null
       $TM pipe-pane -t $SES -o 'cat >> $LOG'"
     # el script pregunta SI antes de tomar el robot: se lo damos (ya se confirmó acá)
@@ -115,5 +119,5 @@ case "$orden" in
   terminar)
     if corriendo; then echo "El programa sigue corriendo: primero 'parar' (y 'enter' si lo pide)."; exit 1; fi
     remoto "$TM kill-session -t $SES 2>/dev/null"; echo "sesión cerrada" ;;
-  *) sed -n 2,20p "$0"; exit 1 ;;
+  *) sed -n 2,21p "$0"; exit 1 ;;
 esac
