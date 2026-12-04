@@ -268,6 +268,25 @@ def main():
             print(f"   no se pudo consultar el modo del robot ({ex}).")
             if input("   ¿Seguro que está en su modo de locomoción? Escribí SI: ").strip() != "SI":
                 sys.exit("Cancelado.")
+        # Estado de locomoción: Unitree solo mezcla rt/arm_sdk con su control activo. En el G1 (README de
+        # xr_teleoperate) solo en "Regular mode" (R1+X); en el R1, stance (4) no lo aplicó (prueba del 3/12).
+        try:
+            import json
+            from unitree_sdk2py.r1.loco.r1_loco_client import LocoClient
+            lc = LocoClient(); lc.SetTimeout(2.0); lc.Init()
+            code, data = lc._Call(7001, json.dumps({}))
+            fsm = json.loads(data).get("data") if code == 0 else None
+            nombres = {0: "torque cero", 1: "damping", 4: "stance", 811: "locomoción"}
+            print(f"   estado de locomoción: fsm_id={fsm} ({nombres.get(fsm, '?')})")
+            if fsm in (0, 1):
+                sys.exit("El robot está flojo (torque cero o damping): Unitree no sostiene nada y arm_sdk no se aplica. "
+                         "Ponelo en locomoción con el control remoto (robot colgado).")
+            if fsm == 4:
+                print("   !!! En stance el robot ignoró arm_sdk (3/12). Probablemente no se mueva: probá en locomoción (811).")
+        except SystemExit:
+            raise
+        except Exception as ex:
+            print(f"   no se pudo consultar el estado de locomoción ({ex}).")
 
     from teleop.robot_control.robot_arm import R1_A5_ArmController, R1_A5_JointArmIndex, R1_A5_LowState, R1_A5_Num_Motors
 
