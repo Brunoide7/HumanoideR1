@@ -74,7 +74,8 @@ def parse_args():
     ap.add_argument("--solo-sostener", type=float, default=0, metavar="SEG",
                     help="prueba: toma los brazos, los sostiene SEG segundos donde están y los suelta (no hace las poses)")
     ap.add_argument("--prueba-codo", type=float, default=0, metavar="GRADOS",
-                    help="prueba (con --solo-sostener): dobla los dos codos GRADOS despacio, los sostiene ahí y vuelve")
+                    help="prueba (con --solo-sostener): mueve los dos codos GRADOS despacio, los sostiene ahí y vuelve. "
+                         "Codo 0° = antebrazo hacia adelante; negativo = sube el antebrazo, positivo = lo baja/estira")
     ap.add_argument("--cintura", choices=["sostener", "liberar"], default="sostener",
                     help="motion mode: 'liberar' manda la cintura con mode=0 (prueba: ¿queda en manos de Unitree?)")
     ap.add_argument("--sin-gravedad", action="store_true",
@@ -530,7 +531,7 @@ def main():
             if a.prueba_codo:
                 q_sost[[3, 8]] += math.radians(a.prueba_codo)          # codo izq y der
                 q_sost = np.clip(q_sost, lim_inf + math.radians(a.margen), lim_sup - math.radians(a.margen))
-                print(f"== Doblando los codos {a.prueba_codo:+.0f}° (de {math.degrees(q_inicio[3]):.0f}° / "
+                print(f"== Moviendo los codos {a.prueba_codo:+.0f}° ({'antebrazo hacia arriba' if a.prueba_codo < 0 else 'antebrazo hacia abajo/atrás'}) (de {math.degrees(q_inicio[3]):.0f}° / "
                       f"{math.degrees(q_inicio[8]):.0f}° a {math.degrees(q_sost[3]):.0f}° / {math.degrees(q_sost[8]):.0f}°) ...",
                       flush=True)
                 t_lleg, llego = ir_a(q_sost, None, "prueba_codo")
