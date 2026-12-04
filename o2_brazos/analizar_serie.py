@@ -49,3 +49,21 @@ for n in arts:
 print()
 if peor[1]:
     print(f"Mayor atraso: {peor[1]} ({g(peor[0]):.0f}°).  Atraso positivo = el medido quedó por debajo del objetivo.")
+
+# ¿Se movieron los brazos sin que lo pidiéramos? (objetivo quieto y medido moviéndose: otro programa
+# mandando, un gesto de Unitree, alguien empujando...)
+print()
+print("Movimientos que NO pidió nuestro programa (objetivo quieto < 1°, medido se movió > 5°):")
+hubo = False
+for fase, _ in fases:
+    sub = [f for f in filas if f["fase"] == fase]
+    for n in arts:
+        obj = [float(f["obj_" + n]) for f in sub]
+        med = [float(f["med_" + n]) for f in sub]
+        if g(max(obj) - min(obj)) < 1.0 and g(max(med) - min(med)) > 5.0:
+            i_lo, i_hi = med.index(min(med)), med.index(max(med))
+            print(f"   fase {fase:14s} {n:15s} objetivo fijo en {g(obj[0]):6.1f}°, medido entre {g(min(med)):6.1f}° "
+                  f"y {g(max(med)):6.1f}° (t {float(sub[min(i_lo, i_hi)]['t']):.1f}–{float(sub[max(i_lo, i_hi)]['t']):.1f} s)")
+            hubo = True
+if not hubo:
+    print("   ninguno")
