@@ -77,6 +77,7 @@ En la notebook, desde la carpeta del repo:
 | `… o2.sh pausa` / `continuar` / `parar` | Las teclas `p` / `c` / `x`. |
 | `… o2.sh enter` | Enter (después de una PARADA en el real: volver y soltar). |
 | `… o2.sh soltar` | Devuelve los brazos a Unitree (peso 100 → 0 desde la pose actual) si quedaron tomados. Si el programa muere de golpe en motion mode, esto se hace solo. |
+| `… o2.sh analizar` | Por articulación, cuánto se pidió mover, cuánto se movió y el mayor atraso, en la última corrida. |
 | `… o2.sh log` | Últimas líneas de lo que imprimió. |
 | `… o2.sh ver` | Mirar la sesión en vivo. Para salir **sin cortar el programa**: Ctrl+b y después d. |
 | `… o2.sh terminar` | Cierra la sesión, solo si el programa ya terminó. |
