@@ -22,7 +22,7 @@ Responsables: Bruno y Anabella. Se actualiza el mismo día de cada avance.
 | Procedimiento para el robot real | ✅ Escrito | [Procedimiento](#procedimiento-en-el-robot-real) |
 | 3 poses en el robot real | ⏳ Pendiente (ideal) | |
 | Postura de trabajo frente a la mesa | ⏳ Pendiente | |
-| Motion mode (arm SDK): brazos sobre la locomoción de Unitree | ✅ En simulación (3/12): `--motion`, rampas de peso, parada que devuelve los brazos. ❌ Robot real (3/12): no obedece todavía; en diagnóstico | [Motion mode](#motion-mode-arm-sdk) |
+| Motion mode (arm SDK): brazos sobre la locomoción de Unitree | ✅ En simulación (3/12): `--motion`, rampas de peso, parada que devuelve los brazos. ✅ Robot real (4/12), colgado, en el modo caminar (fsm 811): prueba de codos OK. Solo funciona en ese modo | [Motion mode](#motion-mode-arm-sdk) |
 | Correr en la Jetson (sin cable, órdenes por Wi-Fi) | ✅ Instalado en la Jetson el 3/12; IK y lectura de motores por `eth10` OK; lanzador `o2.sh` (tmux) OK sin mover motores. ⏳ Mover motores desde la Jetson | [jetson/README.md](jetson/README.md) |
 | Cadena completa con casco simulado en A5 (`run_fake_demo.sh --a5`) | 🟡 Lista; falta correrla en una PC con OpenGL | |
 
