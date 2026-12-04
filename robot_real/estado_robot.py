@@ -7,6 +7,9 @@
   stance  Pasa a stance (fsm 4): el robot se pone firme (piernas y brazos). PRIMERO pasa por damping.
           Robot COLGADO, grúa lista, alguien con el control remoto. Es lo que hace el ejemplo oficial
           r1_loco_client_example.py (opciones "damp" y "stance").
+  locomocion  Pasa a locomoción (fsm 811, la orden "start" del ejemplo oficial): piernas activas
+          manteniendo el equilibrio, listo para caminar con el joystick. Solo desde stance (4).
+          Robot COLGADO, palancas sin tocar.
 
 Uso (en la Jetson):
   bash ~/o2/o2_brazos/jetson/correr.sh robot_real/estado_robot.py eth10 ver
@@ -29,7 +32,7 @@ BOTONES = ["R1", "L1", "START", "SELECT", "R2", "L2", "F1", "F2",
 
 p = argparse.ArgumentParser()
 p.add_argument("interfaz")
-p.add_argument("orden", nargs="?", default="ver", choices=["ver", "damp", "stance"])
+p.add_argument("orden", nargs="?", default="ver", choices=["ver", "damp", "stance", "locomocion"])
 p.add_argument("--seg", type=float, default=15.0, help="segundos mirando en 'ver' (default 15)")
 p.add_argument("--si", action="store_true", help="no preguntar (lo usa o2.sh, que ya preguntó)")
 p.add_argument("--dominio", type=int, default=0)
@@ -89,7 +92,8 @@ if a.orden == "ver":
     sys.exit(0)
 
 if not a.si:
-    print("!!! Esto cambia el estado del robot (" + ("se pone FIRME" if a.orden == "stance" else "queda flojo") + ").")
+    efecto = {"stance": "se pone FIRME", "damp": "queda flojo", "locomocion": "piernas ACTIVAS, listo para caminar"}[a.orden]
+    print(f"!!! Esto cambia el estado del robot ({efecto}).")
     print("    ¿Robot colgado, grúa lista, alguien con el control remoto?")
     if input("    Escribí SI para continuar: ").strip() != "SI":
         sys.exit("Cancelado.")
@@ -98,7 +102,9 @@ if a.orden == "stance" and fsm() not in (1, 4):
     print("Paso a damping primero ...")
     print(f"   código {poner(1)}"); time.sleep(2.0)
     print(f"   estado: {nombre(fsm())}")
-objetivo = 1 if a.orden == "damp" else 4
+if a.orden == "locomocion" and fsm() != 4:
+    sys.exit("Para pasar a locomoción el robot tiene que estar en stance (4). Primero: robot stance.")
+objetivo = {"damp": 1, "stance": 4, "locomocion": 811}[a.orden]
 print(f"Paso a {FSM[objetivo]} ...")
 print(f"   código {poner(objetivo)}")
 for _ in range(10):

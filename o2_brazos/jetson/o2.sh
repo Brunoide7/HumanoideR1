@@ -7,7 +7,7 @@
 #   bash o2_brazos/jetson/o2.sh verificar                     # resuelve las poses, no mueve nada
 #   bash o2_brazos/jetson/o2.sh motores                       # estado de los motores en vivo (Ctrl+C sale)
 #   bash o2_brazos/jetson/o2.sh diagnostico                   # por qué no obedece arm_sdk (solo lee)
-#   bash o2_brazos/jetson/o2.sh robot [ver|damp|stance]       # estado de Unitree y botones del control; cambiarlo
+#   bash o2_brazos/jetson/o2.sh robot [ver|damp|stance|locomocion] # estado de Unitree y botones del control; cambiarlo
 #   bash o2_brazos/jetson/o2.sh quien [--todos]               # qué programas leen/escriben cada topic (solo escucha)
 #   bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2    # arranca alcanzar_poses.py con esas opciones
 #   bash o2_brazos/jetson/o2.sh pausa | continuar | parar     # = teclas p / c / x
@@ -66,6 +66,7 @@ case "$orden" in
       if corriendo; then echo "Primero cerrá el programa que está corriendo (parar / terminar)."; exit 1; fi
       echo "Se va a pasar el robot a: $sub"
       [ "$sub" = stance ] && echo "  El robot se pone FIRME (piernas y brazos). Primero pasa por damping."
+      [ "$sub" = locomocion ] && echo "  Piernas ACTIVAS manteniendo el equilibrio (colgado puede moverlas). Palancas sin tocar."
       echo "  ¿Robot colgado, grúa lista, alguien con el control remoto, sin otra tarea?"
       read -r -p "  Escribí SI para continuar: " r
       [ "$r" = "SI" ] || { echo "Cancelado."; exit 1; }
