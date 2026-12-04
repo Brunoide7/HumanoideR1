@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía O2 brazos R1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Literata:opsz,wght@7..72,400;7..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a technical manual an engineer studies at a desk, calm and exact
+   IDEA the service manual of the robot's control chain: each colour is a writer on the DDS bus
+   PICTURE a working model of r1_controller's mixer: weight, fsm state and a second writer move a drawn arm
+   COLOUR white paper and a pale steel field; cobalt = our program, graphite = Unitree, ochre = rt/lowstate, carmine = danger
+   TYPE Archivo expanded for titles and labels, Literata for reading, JetBrains Mono only for code and topic names
+   LAYOUT title across the top, the mixer full width under it (diagram + arm), then sections of text beside their figure; phone stacks title, picture, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1217);
+--ink:light-dark(#11151c,#e6e9ef);
+--mute:light-dark(#566070,#9aa4b4);
+--line:light-dark(#d5dae2,#2b323d);
+--field:light-dark(#e9eef8,#141c2b);
+--panel:light-dark(#f4f6f9,#171c25);
+--ours:light-dark(#1d4ed8,#7aa0ff);
+--uni:light-dark(#3a4350,#bcc4d0);
+--fb:light-dark(#9a5d0c,#e3a54e);
+--warn:light-dark(#c1121f,#ff6670)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3,.lab,button,.nav a,th{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:112%}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(25px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;font-weight:750;margin:0 0 14px;text-wrap:balance;max-width:28ch}
+h3{font-size:18px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 14px;max-width:66ch}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+pre{position:relative;padding-top:46px!important;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:0 0 14px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace}
+a{color:var(--ours)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.field{background:var(--field)}
+.lede{font-size:19px;max-width:62ch;color:var(--ink)}
+.small{font-size:14px;color:var(--mute)}
+.ours{color:var(--ours)}.uni{color:var(--uni)}.fb{color:var(--fb)}.warn{color:var(--warn)}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px 18px;overflow-x:auto;padding:10px max(5vw,16px);font-size:14px;white-space:nowrap}
+.nav a{color:var(--mute);text-decoration:none;font-weight:600;padding:4px 0}
+.nav a:hover,.nav a:focus-visible{color:var(--ink)}
+:focus-visible{outline:3px solid var(--ours);outline-offset:2px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-top:22px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#flowbox{min-height:310px;flex:1}
+.flowcard{display:flex;flex-direction:column}
+svg text{font-family:Archivo,Arial,sans-serif;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.m{font-family:"JetBrains Mono",monospace;font-size:12px}
+.armcol{display:flex;flex-direction:column}
+#armbox{min-height:250px;flex:1}
+.ctl{padding:14px 16px;border-top:1px solid var(--line);display:grid;gap:12px}
+.lab{font-size:14px;font-weight:650;display:flex;justify-content:space-between;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font-size:14px;font-weight:650;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover,.seg button:hover{border-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;font:600 14px Archivo,Arial,sans-serif;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--warn)}
+input[type=range]{width:100%;height:44px;accent-color:var(--ours);margin:0}
+.read{font-size:15px;line-height:1.45;padding:12px 16px;border-top:1px solid var(--line);min-height:5.4em}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font:14px Archivo,Arial,sans-serif;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+/* sections */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.tw{overflow-x:auto;margin:6px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th{font-size:14px;text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td:first-child{white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:3px;margin:8px 0 10px}
+.strip button{min-height:44px;border:0;border-radius:3px;font:600 12px "JetBrains Mono",monospace;cursor:pointer;color:#fff;padding:0}
+.strip button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.g-leg{background:#8a929e}.g-cin{background:#6b5ca8}.g-izq{background:var(--ours)}.g-der{background:#0e7a86}.g-cab{background:var(--fb)}.g-nada{background:transparent;color:var(--mute)!important;border:1px dashed var(--line)!important}
+.law{font:600 clamp(14px,1.75vw,20px)/1.3 "JetBrains Mono",monospace;padding:16px 18px;background:var(--panel);border-radius:8px;margin:0 0 16px;overflow-x:auto;white-space:nowrap}
+.fsm{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0 18px}
+.st{flex:1 1 96px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--bg)}
+.st b{display:block;font:800 30px/1 Archivo,Arial,sans-serif}
+.st span{display:block;font:600 15px Archivo,Arial,sans-serif;margin:4px 0}
+.st em{font-style:normal;font-size:14px;color:var(--mute)}
+.st.on{border:2px solid var(--ours)}
+.st.on em{color:var(--ours);font-weight:600}
+.arr{align-self:center;color:var(--mute);font:20px Archivo,sans-serif}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 16px 46px;border-left:2px solid var(--line);margin-left:15px}
+ol.steps li:last-child{border-color:transparent}
+ol.steps li::before{content:counter(s);position:absolute;left:-16px;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px Archivo,sans-serif;text-align:center}
+ol.steps b{font-family:Archivo,sans-serif;font-stretch:108%}
+/* operation layer */
+.ops{display:grid;grid-template-columns:minmax(0,.8fr) 90px minmax(0,1.6fr);align-items:center;gap:0}
+.box{border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;font:600 14px Archivo,sans-serif;background:var(--bg)}
+.box .box{margin-top:8px;border-style:solid}
+.box small{display:block;font:400 13px Literata,serif;color:var(--mute)}
+.box.py{border-color:var(--ours);color:var(--ours)}
+.link{height:0;border-top:3px solid var(--ours);position:relative;margin:0 4px}
+.link span{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font:600 13px Archivo,sans-serif;white-space:nowrap;color:var(--mute)}
+.cut .link{border-top:3px dashed var(--warn)}
+.cut .link span{color:var(--warn)}
+.cut .tmux{border-color:var(--ours);box-shadow:0 0 0 3px color-mix(in srgb,var(--ours) 20%,transparent)}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Archivo,sans-serif;min-height:32px;padding:0 10px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;margin:0 0 6px 8px}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:0 20px;border-top:2px solid var(--ink);padding:14px 0 18px}
+.lesson h3{grid-column:1/-1;margin:0 0 8px}
+.lesson div{font-size:15.5px}
+.lesson .lab{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.hyp{font:600 13px Archivo,sans-serif;color:var(--fb);border:1px solid currentColor;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr)}.armcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.armcol .read{grid-column:1/-1}#armbox{min-height:260px}}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.lesson{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (max-width:600px){body{font-size:16px}.armcol{display:flex}table{font-size:13px}th,td{padding:6px 6px 6px 0}.ops{grid-template-columns:minmax(0,1fr)}.link{height:56px;width:0;border-top:0;border-left:3px solid var(--ours);margin:0 auto}.cut .link{border-left:3px dashed var(--warn);border-top:0}.link span{left:12px;top:18px;transform:none}td:first-child{white-space:normal}.arr{display:none}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band field" id="inicio">
+<div class="wrap">
+<h1>Cómo nuestro programa mueve los brazos del R1</h1>
+<p class="lede">Todo el trabajo de O2 se reduce a publicar un mensaje en <code>rt/arm_sdk</code> y leer otro en <code>rt/lowstate</code>. Este modelo muestra qué hace con eso el control de Unitree. Mové el peso, cambiá el estado del robot o prendé el servicio de gestos.</p>
+
+<div class="hero">
+  <div class="card flowcard">
+    <div class="fig" id="flowbox"><svg id="flow" role="img" aria-label="Cadena de control: nuestro programa y el servicio de gestos publican rt/arm_sdk; r1_controller los mezcla y publica rt/lowcmd; basic_service manda a los motores y devuelve rt/lowstate."></svg></div>
+  </div>
+  <div class="card armcol">
+    <div class="fig" id="armbox"><svg id="arm" viewBox="0 0 320 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vista lateral del brazo derecho del robot frente a una mesa"></svg></div>
+    <div class="ctl">
+      <div>
+        <div class="lab"><label for="w">Peso <code>mode_pr</code></label><span id="wv" class="mono">100</span></div>
+        <input type="range" id="w" min="0" max="100" step="1" value="100">
+      </div>
+      <div>
+        <div class="lab" id="fsmlab">Estado de locomoción (fsm)</div>
+        <div class="seg" role="group" aria-labelledby="fsmlab" id="fsm">
+          <button type="button" data-f="0" aria-pressed="false">0</button>
+          <button type="button" data-f="1" aria-pressed="false">1</button>
+          <button type="button" data-f="4" aria-pressed="false">4</button>
+          <button type="button" data-f="811" aria-pressed="true">811</button>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="gest"> El servicio de gestos de Unitree también publica</label>
+    </div>
+    <div class="read" id="armread" aria-live="polite"></div>
+  </div>
+</div>
+<div class="key">
+  <span><i style="background:var(--ours)"></i>nuestro programa</span>
+  <span><i style="background:var(--uni)"></i>Unitree</span>
+  <span><i style="background:var(--fb)"></i>estado medido (<code>rt/lowstate</code>)</span>
+  <span><i style="background:var(--warn)"></i>segundo escritor o algo ignorado</span>
+</div>
+<p class="small" style="margin-top:10px">Vista lateral, ángulos ilustrativos. La mezcla lineal es como la modelamos en <code>sim/r1_sim.py</code>; el firmware real no está documentado, pero se comporta igual en lo que probamos.</p>
+</div>
+</header>
+
+<nav class="nav" aria-label="Secciones">
+  <a href="#topics">Topics</a><a href="#motor">El motor</a><a href="#modos">Modos</a><a href="#sdk">SDK y ROS 2</a><a href="#script">alcanzar_poses.py</a><a href="#operacion">Operación</a><a href="#lecciones">Lo aprendido</a><a href="#seguir">Para seguir</a>
+</nav>
+
+<main>
+<section class="band" id="topics">
+<div class="wrap two">
+<div>
+  <h2>Dos topics hacen todo; el resto es estado y pedidos</h2>
+  <p>Nosotros solo escribimos un topic (<code>rt/arm_sdk</code> en motion mode, <code>rt/lowcmd</code> en debug mode) y leemos <code>rt/lowstate</code>. Lo encontramos con <code>o2.sh quien</code>, que escucha el descubrimiento de DDS: cada programa anuncia qué topics lee y escribe, aunque no publique datos.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Topic</th><th>Escribe → lee</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><code class="fb">rt/lowstate</code></td><td><code>basic_service</code> → todos</td><td>Ángulo, velocidad y torque estimado de los 35 motores, IMU, <code>mode_machine</code> y los botones del control remoto</td></tr>
+      <tr><td><code class="uni">rt/lowcmd</code></td><td><code>r1_controller</code> (~430 Hz) → <code>basic_service</code></td><td>Comando final a los motores. En debug mode lo escribimos nosotros</td></tr>
+      <tr><td><code class="ours">rt/arm_sdk</code></td><td>nosotros y el servicio de gestos → <code>r1_controller</code></td><td>Tren superior en motion mode, con el peso <code>mode_pr</code></td></tr>
+      <tr><td><code>rt/api/…</code></td><td>pedido y respuesta</td><td>Cambiar o leer el fsm (<code>LocoClient</code> 7001 y 7101), consultar el modo (<code>CheckMode</code>), disparar gestos (<code>rt/api/arm</code>)</td></tr>
+    </tbody>
+  </table></div>
+</div>
+<div>
+  <h3>Anatomía de un <code>LowCmd_</code></h3>
+  <p style="font-size:15.5px">Es el mismo tipo de mensaje para <code>rt/lowcmd</code> y <code>rt/arm_sdk</code>: un arreglo de 35 motores. Tocá un casillero para ver qué articulación es.</p>
+  <div class="strip" id="strip" role="group" aria-label="Los 35 motores del mensaje"></div>
+  <div class="key" id="stripkey"></div>
+  <p id="stripread" class="mono" style="margin-top:12px;font-size:14px" aria-live="polite">18: brazo izquierdo, codo (índice 3 en el vector de 10)</p>
+  <div class="tw"><table>
+    <thead><tr><th>Campo</th><th>Qué es</th></tr></thead>
+    <tbody>
+      <tr><td><code>motor_cmd[i].mode</code></td><td>0 = este motor no lo mandamos; 1 = activo</td></tr>
+      <tr><td><code>q, dq</code></td><td>Ángulo [rad] y velocidad [rad/s] deseados</td></tr>
+      <tr><td><code>kp, kd</code></td><td>Rigidez y amortiguamiento del PD del driver</td></tr>
+      <tr><td><code>tau</code></td><td>Torque extra [N·m]: acá va la compensación de gravedad</td></tr>
+      <tr><td><code>mode_pr</code></td><td>En el R1, en <code>rt/arm_sdk</code>: peso 0 a 100 de nuestro comando</td></tr>
+      <tr><td><code>mode_machine</code></td><td>Se copia del <code>lowstate</code></td></tr>
+      <tr><td><code>crc</code></td><td>Si está mal, el robot descarta el mensaje en silencio</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</div>
+</section>
+
+<section class="band field" id="motor">
+<div class="wrap two">
+<div>
+  <h2>Cada motor es un resorte cuyo punto de equilibrio movemos nosotros</h2>
+  <p>Mandar una pose no es mandar una posición: cada driver ejecuta esta ley a alta frecuencia con lo que le llega.</p>
+  <div class="law">τ = tau + kp·(q − q<sub>med</sub>) + kd·(dq − dq<sub>med</sub>)</div>
+  <p>Con <code>tau = 0</code>, la gravedad estira el resorte hasta que <code>kp·error</code> la iguala: el brazo queda por debajo de lo pedido. Por eso calculamos la gravedad con pinocchio (<code>pin.rnea</code> con velocidad y aceleración cero) y la mandamos en <code>tau</code>. Si el robot no aplica ese <code>tau</code> y encima bajamos <code>kp</code> a la mitad, el error crece.</p>
+  <p>El monitor de <code>alcanzar_poses.py</code> corta si el error pasa 30° durante 1,5 s. Al error estático se le suma el atraso durante el movimiento: así se explica la PARADA de 37°, aunque falta confirmarlo con <code>o2.sh analizar</code>.</p>
+  <p class="small">Modelo de un solo eslabón: hombro con el brazo extendido hacia adelante, gravedad 9 N·m, kp base 40 N·m/rad. Números ilustrativos.</p>
+</div>
+<div class="card">
+  <div class="fig" style="min-height:200px"><svg id="pd" viewBox="0 0 360 200" role="img" aria-label="Brazo extendido: objetivo horizontal y posición real caída por la gravedad"></svg></div>
+  <div class="ctl">
+    <div>
+      <div class="lab"><label for="kp">--kp-escala</label><span id="kpv" class="mono">0.50</span></div>
+      <input type="range" id="kp" min="0.2" max="1" step="0.05" value="0.5">
+    </div>
+    <label class="chk"><input type="checkbox" id="tau" style="accent-color:var(--ours)"> El robot aplica el <code>tau</code> de gravedad</label>
+  </div>
+  <div class="read" id="pdread" aria-live="polite" style="min-height:3.2em"></div>
+  <div class="fig" style="min-height:220px;border-top:1px solid var(--line)"><svg id="pdc" role="img" aria-label="Error estático del brazo en función de kp-escala, con y sin tau"></svg></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="modos">
+<div class="wrap">
+  <h2>Quién manda depende de dos cosas: el modo del robot y su estado de locomoción</h2>
+  <div class="two">
+  <div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Debug mode</th><th>Motion mode</th></tr></thead>
+    <tbody>
+      <tr><td>Publicamos en</td><td><code>rt/lowcmd</code></td><td><code>rt/arm_sdk</code></td></tr>
+      <tr><td>Control de Unitree</td><td>Apagado (<code>Enter_Debug_Mode</code>)</td><td>Encendido: piernas y equilibrio</td></tr>
+      <tr><td>Qué mandamos</td><td>Los 35 motores</td><td>Brazos, cintura y cabeza</td></tr>
+      <tr><td>Robot</td><td>Colgado sí o sí</td><td>Puede estar en el piso</td></tr>
+      <tr><td><code>CheckMode()</code></td><td>Nombre vacío</td><td><code>'ai'</code></td></tr>
+      <tr><td>Para volver</td><td>Reiniciar el robot</td><td>Bajar el peso a 0</td></tr>
+    </tbody>
+  </table></div>
+  </div>
+  <div>
+  <p>Dentro del motion mode, Unitree solo mezcla <code>rt/arm_sdk</code> cuando su controlador de locomoción está activo. Lo aprendimos perdiendo un día de pruebas sin movimiento en stance.</p>
+  <div class="fsm">
+    <div class="st"><b>0</b><span>Torque cero</span><em>ignora arm_sdk</em></div>
+    <div class="arr" aria-hidden="true">›</div>
+    <div class="st"><b>1</b><span>Damping</span><em>ignora arm_sdk</em></div>
+    <div class="arr" aria-hidden="true">›</div>
+    <div class="st"><b>4</b><span>Stance</span><em>ignora arm_sdk</em></div>
+    <div class="arr" aria-hidden="true">›</div>
+    <div class="st on"><b>811</b><span>Locomoción</span><em>aplica arm_sdk</em></div>
+  </div>
+  <p class="small">Se lee con <code>LocoClient</code> 7001 y se cambia con 7101. <code>alcanzar_poses.py --motion</code> se niega en 0 y 1 y avisa en 4. En el piso, damping hace caer al robot.</p>
+  </div>
+  </div>
+  <h3>El peso, al empezar y al terminar</h3>
+  <p>Al empezar, el programa manda la pose medida y sube el peso de 0 a 100 en 2 s: nuestro programa pasa a controlar los brazos sin que se muevan. Al terminar, primero vuelve despacio a la pose inicial y recién ahí baja el peso. Si bajara el peso con el brazo lejos, Unitree lo llevaría a su pose a la velocidad que quiera. Probalo arriba: con el peso en 40, el brazo queda a mitad de camino.</p>
+</div>
+</section>
+
+<section class="band field" id="sdk">
+<div class="wrap two">
+<div>
+  <h2>Hablamos DDS directo, la misma capa que hay debajo de ROS 2</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Pieza</th><th>Qué hace para nosotros</th></tr></thead>
+    <tbody>
+      <tr><td><code>unitree_sdk2_python</code></td><td>Publicadores y suscriptores, tipos <code>unitree_hg</code>, CRC, clientes RPC (<code>MotionSwitcherClient</code>, <code>LocoClient</code>)</td></tr>
+      <tr><td>CycloneDDS</td><td>El middleware. Lo compila <code>instalar_jetson.sh</code></td></tr>
+      <tr><td><code>xr_teleoperate</code></td><td><code>R1_A5_ArmIK</code> (cinemática inversa) y <code>R1_A5_ArmController</code> (hilo que publica a frecuencia fija). Es el código de la teleoperación</td></tr>
+      <tr><td>pinocchio</td><td>Cinemática directa y gravedad del brazo</td></tr>
+      <tr><td>casadi</td><td>El optimizador dentro de la IK</td></tr>
+      <tr><td>MuJoCo</td><td>La física de <code>sim/r1_sim.py</code></td></tr>
+    </tbody>
+  </table></div>
+</div>
+<div>
+  <h3 style="margin-top:6px">Lo que ya conocés del curso</h3>
+  <div class="tw"><table>
+    <thead><tr><th>En ROS 2</th><th>En nuestro código</th></tr></thead>
+    <tbody>
+      <tr><td>Topic <code>/lowstate</code></td><td>Topic DDS <code>rt/lowstate</code>: ROS 2 agrega el prefijo <code>rt/</code>. Por eso <code>unitree_ros2</code> lo ve sin traducir</td></tr>
+      <tr><td><code>ROS_DOMAIN_ID</code></td><td><code>ChannelFactoryInitialize(0, "eth10")</code>: dominio 0 el robot, 1 el simulador</td></tr>
+      <tr><td><code>create_publisher</code></td><td><code>ChannelPublisher("rt/arm_sdk", LowCmd_)</code></td></tr>
+      <tr><td><code>ros2 topic info -v</code></td><td><code>o2.sh quien</code></td></tr>
+      <tr><td>Nodo, executor, <code>rclpy</code></td><td>No hay: DDS crudo, menos capas y menos latencia</td></tr>
+    </tbody>
+  </table></div>
+  <p style="font-size:15.5px">Por eso existe <code>correr.sh</code>: el <code>.bashrc</code> de la Jetson carga ROS Foxy y un <code>CYCLONEDDS_URI</code> propio. Arrancamos con <code>env -i</code> para que nada de eso cambie la configuración de DDS.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="script">
+<div class="wrap two">
+<div>
+  <h2>alcanzar_poses.py verifica todo antes de mover y vigila mientras mueve</h2>
+  <ol class="steps">
+    <li><b>Resuelve la IK de cada pose.</b> Poses de la mano (20 cm adelante de la muñeca) respecto de la cintura: x adelante, y izquierda, z arriba. Descarta las que tienen más de 25 mm de error o quedan a menos de 5° de un límite. Con 5 grados de libertad, la IK pesa la posición ×50 y la orientación ×0,5. <code>--solo-verificar</code> termina acá.</li>
+    <li><b>Abre DDS y revisa el modo.</b> Dominio 0 o 1. En <code>--motion</code> consulta <code>CheckMode</code> y el fsm. Siempre pide <code>SI</code>.</li>
+    <li><b>Arranca el controlador oficial con cuatro cambios.</b> Sostiene la pose actual en vez de ir a cero, sube el peso en rampa, limita el salto del comando a 2,3° por ciclo y anota cuándo llegó el último <code>lowstate</code>.</li>
+    <li><b>Lanza el monitor a 100 Hz.</b> Ver la tabla de abajo. También escribe <code>serie.csv</code> a 50 Hz.</li>
+    <li><b>Recorre las poses con mínimo jerk.</b> En cada punto suma la gravedad. Teclas <code>p</code>, <code>c</code>, <code>x</code>.</li>
+    <li><b>Mide cada pose 1,5 s.</b> Compara pedido, IK y alcanzado en <code>resultados.csv</code> y <code>resumen.md</code>.</li>
+    <li><b>Devuelve los brazos a Unitree.</b> Vuelve despacio a la pose inicial y baja el peso a 0.</li>
+  </ol>
+  <h3>Cuándo hace PARADA</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Condición</th><th>Umbral</th></tr></thead>
+    <tbody>
+      <tr><td>Se corta <code>rt/lowstate</code></td><td>0,5 s sin datos</td></tr>
+      <tr><td>Articulación fuera de límites</td><td>Más de 3° afuera</td></tr>
+      <tr><td>El brazo no sigue al objetivo</td><td>Más de 30° durante 1,5 s</td></tr>
+      <tr><td>El operador</td><td>Tecla <code>x</code> o Ctrl+C</td></tr>
+    </tbody>
+  </table></div>
+</div>
+<div>
+  <h3 style="margin-top:6px">La trayectoria de mínimo jerk</h3>
+  <p style="font-size:15.5px"><code>s(τ) = 10τ³ − 15τ⁴ + 6τ⁵</code>: arranca y termina con velocidad y aceleración cero. La velocidad pico es 1,875·Δq/T, así que el programa elige la duración <code>T = 1,875·Δq / --vel</code> para no pasar nunca <code>--vel</code>.</p>
+  <div class="card">
+    <div class="fig" style="min-height:300px"><svg id="mj" role="img" aria-label="Posición y velocidad de una trayectoria de mínimo jerk"></svg></div>
+    <div class="ctl" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div><div class="lab"><label for="dq">Recorrido</label><span id="dqv" class="mono">40°</span></div><input type="range" id="dq" min="5" max="90" step="1" value="40"></div>
+      <div><div class="lab"><label for="vel">--vel</label><span id="velv" class="mono">0.30 rad/s</span></div><input type="range" id="vel" min="0.05" max="1" step="0.05" value="0.3"></div>
+    </div>
+    <div class="read" id="mjread" style="min-height:2.6em"></div>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band field" id="operacion">
+<div class="wrap">
+  <h2>El programa corre en la Jetson para que un corte de Wi-Fi no lo deje a medias</h2>
+  <div class="two">
+  <div>
+    <div class="ops" id="ops">
+      <div class="box">Notebook<small><code>o2.sh</code> manda órdenes por ssh</small></div>
+      <div class="link"><span id="linklab">ssh por Wi-Fi</span></div>
+      <div class="box">Jetson, <code>~/o2</code>
+        <div class="box tmux">tmux, sesión <code>o2</code><small>sigue viva sin el ssh</small>
+          <div class="box">sesion.sh<small>si termina mal en <code>--motion</code>, corre <code>soltar_brazos.py</code></small>
+            <div class="box">correr.sh<small>entorno limpio, sin ROS</small>
+              <div class="box py">alcanzar_poses.py --iface eth10</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:16px"><button class="btn" id="cutbtn" type="button" aria-pressed="false">Cortar el Wi-Fi</button></p>
+    <p id="opsread" aria-live="polite" style="font-size:15.5px">Con el Wi-Fi andando, <code>o2.sh pausa</code>, <code>continuar</code> y <code>parar</code> llegan como teclas con <code>tmux send-keys</code>, y el lanzador confirma en el log que el programa las recibió.</p>
+  </div>
+  <div>
+    <p><code>sesion.sh</code> existe porque Unitree no tiene timeout en <code>rt/arm_sdk</code>: si nuestro programa muere de golpe, el último mensaje con peso 100 queda vigente y los brazos se congelan. <code>soltar_brazos.py</code> lee la pose actual, la manda y baja el peso de 100 a 0 en 4 s.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Orden de <code>o2.sh</code></th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>verificar</code></td><td>Resuelve las poses. No mueve</td></tr>
+        <tr><td><code>motores</code></td><td>Estado de los motores en vivo</td></tr>
+        <tr><td><code>iniciar …</code></td><td>Pide SI y arranca el programa en tmux</td></tr>
+        <tr><td><code>pausa</code>, <code>continuar</code>, <code>parar</code>, <code>enter</code></td><td>Teclas para el programa</td></tr>
+        <tr><td><code>log</code>, <code>ver</code>, <code>terminar</code></td><td>Mirar y cerrar la sesión</td></tr>
+        <tr><td><code>diagnostico</code>, <code>quien</code>, <code>robot ver</code></td><td>Solo leen: modo, fsm, quién escribe cada topic, botones del control</td></tr>
+        <tr><td><code>soltar</code></td><td>Devuelve los brazos a Unitree</td></tr>
+        <tr><td><code>analizar</code></td><td>Atraso por articulación y movimientos que no pidió nuestro programa</td></tr>
+      </tbody>
+    </table></div>
+    <pre><code>bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2</code></pre>
+  </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="lecciones">
+<div class="wrap">
+  <h2>Lo que el robot nos enseñó, explicado con todo lo anterior</h2>
+  <div class="lesson">
+    <h3>En stance no se movía nada</h3>
+    <div><span class="lab">Qué vimos</span>Publicábamos en <code>rt/arm_sdk</code> y el brazo seguía quieto.</div>
+    <div><span class="lab">Por qué</span><code>r1_controller</code> solo mezcla <code>arm_sdk</code> en locomoción (fsm 811).</div>
+    <div><span class="lab">Qué hicimos</span>El programa muestra el fsm, se niega en 0 y 1 y avisa en 4.</div>
+  </div>
+  <div class="lesson">
+    <h3>Con kill -9 los brazos quedan congelados</h3>
+    <div><span class="lab">Qué vimos</span>El programa murió y los brazos no volvieron.</div>
+    <div><span class="lab">Por qué</span>No hay vigilancia de comunicación: el último comando con peso 100 sigue vigente.</div>
+    <div><span class="lab">Qué hicimos</span><code>sesion.sh</code> corre <code>soltar_brazos.py</code> solo. Probado en sim; en el robot real, todavía no.</div>
+  </div>
+  <div class="lesson">
+    <h3>PARADA por atraso de 37° en la primera pose <span class="hyp">hipótesis</span></h3>
+    <div><span class="lab">Qué vimos</span>Con <code>--kp-escala 0.5</code>, el brazo no siguió al objetivo.</div>
+    <div><span class="lab">Por qué</span>Si el robot ignora <code>tau</code>, la mitad de rigidez no alcanza contra la gravedad (ver el resorte).</div>
+    <div><span class="lab">Qué falta</span><code>o2.sh analizar</code> y comparar con <code>--sin-gravedad</code> y con <code>--kp-escala 1</code>.</div>
+  </div>
+  <div class="lesson">
+    <h3>Los brazos se levantaron solos, dos veces <span class="hyp">hipótesis</span></h3>
+    <div><span class="lab">Qué vimos</span>Con el programa en PARADA, sosteniendo la pose quieta, el robot levantó los brazos hacia los costados.</div>
+    <div><span class="lab">Por qué</span>En DDS un topic puede tener varios escritores. Si el servicio de gestos publicó en <code>rt/arm_sdk</code>, sus mensajes y los nuestros llegaron intercalados. Activá el gesto arriba para verlo.</div>
+    <div><span class="lab">Qué falta</span>Preguntar si alguien tocó el control, la app o la voz, y que el programa frene si aparece otro escritor.</div>
+  </div>
+</div>
+</section>
+
+<section class="band field" id="seguir">
+<div class="wrap two">
+<div>
+  <h2>Por dónde seguir sin robot</h2>
+  <ol class="steps">
+    <li><b>Preguntas de repaso.</b> Por ejemplo: ¿qué pasa si bajo <code>mode_pr</code> a 0 con el brazo a 40° de la pose de Unitree?</li>
+    <li><b>La IK a fondo.</b> Cómo <code>R1_A5_ArmIK</code> arma el problema con casadi y pinocchio, y qué se resigna con 5 grados de libertad.</li>
+    <li><b>Leer <code>analizar_serie.py</code>.</b> Cómo detecta los movimientos que no pidió nuestro programa.</li>
+    <li><b>Diseñar la detección de otro escritor en <code>rt/arm_sdk</code>.</b> Dejarla escrita para probarla en sim cuando vuelva la notebook.</li>
+  </ol>
+</div>
+<div>
+  <h3 style="margin-top:6px">Dónde está cada cosa en el repo</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Archivo</th><th>Para leer</th></tr></thead>
+    <tbody>
+      <tr><td><code>o2_brazos/alcanzar_poses.py</code></td><td>Todo lo de esta guía en un archivo</td></tr>
+      <tr><td><code>o2_brazos/poses_o2.yaml</code></td><td>Las 3 poses y el sistema de referencia</td></tr>
+      <tr><td><code>sim/r1_sim.py</code></td><td>La mezcla por peso en <code>apply_control</code></td></tr>
+      <tr><td><code>robot_real/soltar_brazos.py</code></td><td>El mensaje <code>arm_sdk</code> más chico posible</td></tr>
+      <tr><td><code>robot_real/quien_escucha.py</code></td><td>Descubrimiento DDS</td></tr>
+      <tr><td><code>robot_real/estado_robot.py</code></td><td>fsm y botones del control</td></tr>
+      <tr><td><code>o2_brazos/jetson/o2.sh</code></td><td>El lanzador</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Rama <code>claude/blissful-dirac-bd1tjo</code> de <code>brunoide7/humanoider1</code>, estado al 4/12/2026.</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">Guía de estudio de O2 (brazos y torso), Unitree R1 EDU, CUDAR, UTN Córdoba.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=Math.PI/180;
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- estado del modelo ---------- */
+const S={w:100,fsm:811,gest:false};
+const POSES={uni:{a:3,e:46},limp:{a:0,e:80},ours:{a:30,e:25},gest:{a:110,e:10}};
+const cur={a:30,e:25};
+let gestPhase=0;
+
+function target(t){
+  if(S.fsm===0||S.fsm===1) return {p:POSES.limp,src:'limp'};
+  if(S.fsm===4) return {p:POSES.uni,src:'uni'};
+  let sdk=POSES.ours, w=S.w/100;
+  if(S.gest){const g=Math.floor(t/450)%2===1; if(g){sdk=POSES.gest;w=1;} gestPhase=g;}
+  return {p:{a:(1-w)*POSES.uni.a+w*sdk.a,e:(1-w)*POSES.uni.e+w*sdk.e},src:'mix'};
+}
+
+function readout(){
+  let t;
+  if(S.fsm===0) t='Torque cero: los motores no hacen fuerza y el brazo cuelga. <b class="warn">r1_controller ignora rt/arm_sdk</b>, publiquemos lo que publiquemos.';
+  else if(S.fsm===1) t='Damping: motores flojos que frenan. El brazo cuelga y <b class="warn">rt/arm_sdk se ignora</b>. En el piso, el robot se cae.';
+  else if(S.fsm===4) t='Stance: Unitree sostiene su pose. <b class="warn">rt/arm_sdk se ignora</b>: así perdimos un día de pruebas.';
+  else if(S.gest) t='<b class="warn">Dos programas escriben rt/arm_sdk.</b> r1_controller obedece al mensaje que llega, de quien sea: el brazo va y viene entre nuestra pose y la del gesto. Es la hipótesis del incidente del 4/12.';
+  else if(S.w===0) t='Peso 0: el brazo está en manos de Unitree. Nuestro programa publica, pero su comando no pesa.';
+  else if(S.w===100) t='Peso 100: nuestro programa controla el brazo y Unitree mantiene piernas y equilibrio.';
+  else t=`Peso ${S.w}: el comando que llega a los motores es ${S.w}% nuestro y ${100-S.w}% de Unitree. El brazo queda entre las dos poses.`;
+  $('#armread').innerHTML=t;
+}
+
+/* ---------- diagrama de la cadena ---------- */
+const flow=$('#flow');
+let edges=[], nodes={};
+const MK={o:'var(--ours)',u:'var(--uni)',f:'var(--fb)',x:'var(--warn)',l:'var(--line)'};
+function box(n,x,y,w,h,title,sub,col,dim){
+  nodes[n]={x,y,w,h};
+  return `<g opacity="${dim?0.35:1}"><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="7" fill="var(--bg)" stroke="${col}" stroke-width="${n==='ctrl'?2.5:1.6}"/>
+  <text x="${x}" y="${y-4}" text-anchor="middle" class="m" style="font-weight:600;fill:${col}">${title}</text>
+  <text x="${x}" y="${y+14}" text-anchor="middle" style="font-size:12px;fill:var(--mute)">${sub}</text></g>`;
+}
+function path(pts,col,dash,lab,lx,ly,anchor,rot){
+  const d='M'+pts.map(p=>p.join(',')).join('L');
+  let s=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 5"':''} marker-end="url(#ah-${Object.keys(MK).find(k=>MK[k]===col)||'l'})"/>`;
+  if(lab) s+=`<text x="${lx}" y="${ly}" text-anchor="${anchor||'middle'}" class="m" style="fill:${col}" ${rot?`transform="rotate(-90 ${lx} ${ly})"`:''}>${lab}</text>`;
+  return s;
+}
+function drawFlow(){
+  const W=flow.clientWidth,H=flow.clientHeight; if(!W) return;
+  const hor=W>=900; nodes={}; edges=[];
+  const ign=S.fsm!==811;
+  const O='var(--ours)',U='var(--uni)',F='var(--fb)',X='var(--warn)';
+  let g='<defs>'+Object.entries(MK).map(([k,c])=>`<marker id="ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')+'</defs>';
+  if(hor){
+    const bw=160,bh=56,m=10;
+    const c1=m+bw/2,c4=W-m-bw/2,c2=c1+(c4-c1)/3,c3=c1+2*(c4-c1)/3;
+    const yT=H*0.2,yM=H*0.56,yF=H-18;
+    g+=box('gest',c1,yT,bw,bh,'servicio de gestos','Unitree, rt/api/arm',S.gest?X:U,!S.gest);
+    g+=box('ours',c1,yM,bw,bh,'alcanzar_poses.py','nuestro programa',O);
+    g+=box('ctrl',c2,yM,bw,bh,'r1_controller',ign?'ignora arm_sdk':`mezcla, peso ${S.w}`,ign?X:U);
+    g+=box('basic',c3,yM,bw,bh,'basic_service','Unitree',U);
+    g+=box('mot',c4,yM,bw,bh,'motores','PD en cada driver',U);
+    edges=[
+      {k:'ours',pts:[[c1+bw/2,yM],[c2-bw/2-2,yM]],col:O,lab:'rt/arm_sdk',lx:(c1+c2)/2,ly:yM-12},
+      {k:'gest',pts:[[c1+bw/2,yT],[c2,yT],[c2,yM-bh/2-2]],col:X,lab:'rt/arm_sdk',lx:(c1+bw/2+c2)/2,ly:yT-10,on:S.gest},
+      {k:'cmd',pts:[[c2+bw/2,yM],[c3-bw/2-2,yM]],col:U,lab:'rt/lowcmd',lx:(c2+c3)/2,ly:yM-12},
+      {k:'mot',pts:[[c3+bw/2,yM],[c4-bw/2-2,yM]],col:U,lab:'q kp kd tau',lx:(c3+c4)/2,ly:yM-12},
+      {k:'fb',pts:[[c3,yM+bh/2],[c3,yF],[c1,yF],[c1,yM+bh/2+2]],col:F,lab:'rt/lowstate',lx:(c1+c3)/2,ly:yF-8}
+    ];
+    nodes.ctrl.inX=c2-bw/2-14; nodes.ctrl.inY=yM;
+  }else{
+    const Hn=Math.max(H,440); if(H<440) flow.parentNode.style.minHeight='440px';
+    const bh=54,lx=30,cm=lx+(W-lx)/2,bwm=Math.min(300,W-lx-16),half=Math.min(250,(W-lx-30)/2);
+    const cO=cm-half/2-8,cG=cm+half/2+8;
+    const y1=14+bh/2,y4=Hn-14-bh/2,gp=(y4-y1)/3,y2=y1+gp,y3=y1+2*gp;
+    g+=box('ours',cO,y1,half,bh,'alcanzar_poses.py','nuestro programa',O);
+    g+=box('gest',cG,y1,half,bh,'servicio de gestos','Unitree',S.gest?X:U,!S.gest);
+    g+=box('ctrl',cm,y2,bwm,bh,'r1_controller',ign?'ignora arm_sdk':`mezcla, peso ${S.w}`,ign?X:U);
+    g+=box('basic',cm,y3,bwm,bh,'basic_service','Unitree',U);
+    g+=box('mot',cm,y4,bwm,bh,'motores','PD en cada driver',U);
+    const xo=Math.max(cO,cm-bwm/2+20),xg=Math.min(cG,cm+bwm/2-20);
+    edges=[
+      {k:'ours',pts:[[xo,y1+bh/2],[xo,y2-bh/2-2]],col:O,lab:'arm_sdk',lx:xo-8,ly:(y1+y2)/2+4,anchor:'end'},
+      {k:'gest',pts:[[xg,y1+bh/2],[xg,y2-bh/2-2]],col:X,lab:'arm_sdk',lx:xg+8,ly:(y1+y2)/2+4,anchor:'start',on:S.gest},
+      {k:'cmd',pts:[[cm,y2+bh/2],[cm,y3-bh/2-2]],col:U,lab:'rt/lowcmd',lx:cm+8,ly:(y2+y3)/2+4,anchor:'start'},
+      {k:'mot',pts:[[cm,y3+bh/2],[cm,y4-bh/2-2]],col:U,lab:'q kp kd tau',lx:cm+8,ly:(y3+y4)/2+4,anchor:'start'},
+      {k:'fb',pts:[[cm-bwm/2,y3],[8,y3],[8,y1],[cO-half/2-2,y1]],col:F,lab:'rt/lowstate',lx:24,ly:(y1+y3)/2+bh,rot:true}
+    ];
+    nodes.ctrl.inX=xo; nodes.ctrl.inY=y2-bh/2-14;
+  }
+  for(const e of edges){
+    if(e.k==='gest'&&!e.on){g+=path(e.pts,'var(--line)',true);continue;}
+    g+=path(e.pts,e.col,false,e.lab,e.lx,e.ly,e.anchor,e.rot);
+  }
+  if(ign){const cx=nodes.ctrl.inX,cy=nodes.ctrl.inY;
+    g+=`<path d="M${cx-6},${cy-6}L${cx+6},${cy+6}M${cx+6},${cy-6}L${cx-6},${cy+6}" stroke="var(--warn)" stroke-width="3"/>`;}
+  g+='<g id="pk"></g>';
+  flow.innerHTML=g;
+  for(const e of edges){let L=0;e.seg=[];for(let i=1;i<e.pts.length;i++){const d=Math.hypot(e.pts[i][0]-e.pts[i-1][0],e.pts[i][1]-e.pts[i-1][1]);e.seg.push(d);L+=d;}e.L=L;}
+}
+function along(e,t){let d=t*e.L;for(let i=0;i<e.seg.length;i++){if(d<=e.seg[i]){const a=e.pts[i],b=e.pts[i+1],f=e.seg[i]?d/e.seg[i]:0;return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];}d-=e.seg[i];}return e.pts[e.pts.length-1];}
+function packets(t){
+  const pk=document.getElementById('pk'); if(!pk) return;
+  let s='';
+  for(const e of edges){
+    if(e.k==='gest'&&!e.on) continue;
+    const show=e.k!=='gest'||gestPhase||RM;
+    if(!show) continue;
+    for(let i=0;i<3;i++){
+      const u=RM?(i+0.5)/3:((t/1600)+i/3)%1;
+      const [x,y]=along(e,u);
+      s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${e.col}"/>`;
+    }
+  }
+  pk.innerHTML=s;
+}
+
+/* ---------- brazo ---------- */
+const arm=$('#arm');
+const SH=[150,92],L1=72,L2=74;
+function joints(p){
+  const a=p.a*R,f=(p.a+90-p.e)*R;
+  const el=[SH[0]+L1*Math.sin(a),SH[1]+L1*Math.cos(a)];
+  const ha=[el[0]+L2*Math.sin(f),el[1]+L2*Math.cos(f)];
+  return [el,ha];
+}
+function limb(p,col,wd,dash,op){
+  const [el,ha]=joints(p);
+  return `<polyline points="${SH.join(',')} ${el.join(',')} ${ha.join(',')}" fill="none" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" stroke-linejoin="round" ${dash?'stroke-dasharray="4 6"':''} opacity="${op||1}"/>`;
+}
+const armStatic=`
+<rect x="214" y="168" width="110" height="10" rx="2" fill="var(--line)"/>
+<rect x="300" y="178" width="8" height="122" fill="var(--line)"/>
+<rect x="232" y="146" width="16" height="22" rx="3" fill="none" stroke="var(--mute)" stroke-width="1.5"/>
+<rect x="258" y="138" width="14" height="30" rx="3" fill="none" stroke="var(--mute)" stroke-width="1.5"/>
+<rect x="118" y="78" width="58" height="104" rx="16" fill="var(--panel)" stroke="var(--uni)" stroke-width="2"/>
+<rect x="124" y="182" width="46" height="26" rx="8" fill="var(--panel)" stroke="var(--uni)" stroke-width="2"/>
+<path d="M136,208 L132,300 M158,208 L164,300" stroke="var(--uni)" stroke-width="16" stroke-linecap="round" opacity=".35"/>
+<rect x="138" y="62" width="18" height="18" fill="var(--panel)" stroke="var(--uni)" stroke-width="2"/>
+<rect x="124" y="20" width="48" height="44" rx="14" fill="var(--panel)" stroke="var(--uni)" stroke-width="2"/>
+<rect x="152" y="34" width="20" height="9" rx="4" fill="var(--uni)"/>`;
+function drawArm(){
+  const ign=S.fsm!==811;
+  let g=armStatic;
+  g+=limb(POSES.uni,'var(--uni)',3,true,.55);
+  g+=limb(S.gest&&!ign?POSES.gest:POSES.ours,S.gest&&!ign?'var(--warn)':'var(--ours)',3,true,ign?.25:.7);
+  if(S.gest&&!ign) g+=limb(POSES.ours,'var(--ours)',3,true,.7);
+  const [el,ha]=joints(cur);
+  g+=`<polyline points="${SH.join(',')} ${el.join(',')} ${ha.join(',')}" fill="none" stroke="var(--ink)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;
+  g+=`<circle cx="${SH[0]}" cy="${SH[1]}" r="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cx="${el[0]}" cy="${el[1]}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
+  g+=`<circle cx="${ha[0]}" cy="${ha[1]}" r="9" fill="var(--ink)"/>`;
+  g+=`<text x="12" y="20" style="font-size:12px;fill:var(--mute)">hombro ${cur.a.toFixed(0)}°, codo ${cur.e.toFixed(0)}°</text>`;
+  arm.innerHTML=g;
+}
+
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000); last=t;
+  const tg=target(t).p;
+  const k=RM?1:1-Math.exp(-dt*5);
+  cur.a+=(tg.a-cur.a)*k; cur.e+=(tg.e-cur.e)*k;
+  drawArm(); packets(t);
+  if(!RM) requestAnimationFrame(loop);
+}
+function refresh(){drawFlow();readout();if(RM){const tg=target(0).p;cur.a=tg.a;cur.e=tg.e;drawArm();packets(0);}}
+
+$('#w').addEventListener('input',e=>{S.w=+e.target.value;$('#wv').textContent=S.w;refresh();});
+$('#fsm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fsm=+b.dataset.f;
+  for(const x of $('#fsm').children) x.setAttribute('aria-pressed',x===b);refresh();});
+$('#gest').addEventListener('change',e=>{S.gest=e.target.checked;refresh();});
+const roFlow=new ResizeObserver(drawFlow); roFlow.observe(flow);
+refresh();
+if(!RM) requestAnimationFrame(loop);
+
+/* ---------- tira de motores ---------- */
+const NOM={12:'cintura roll',13:'cintura yaw',15:'brazo izquierdo, hombro pitch',16:'brazo izquierdo, hombro roll',17:'brazo izquierdo, hombro yaw',18:'brazo izquierdo, codo',19:'brazo izquierdo, muñeca roll',22:'brazo derecho, hombro pitch',23:'brazo derecho, hombro roll',24:'brazo derecho, hombro yaw',25:'brazo derecho, codo',26:'brazo derecho, muñeca roll',29:'cabeza pitch',30:'cabeza yaw'};
+const grp=i=>i<12?'leg':(i===12||i===13)?'cin':(i>=15&&i<=19)?'izq':(i>=22&&i<=26)?'der':(i===29||i===30)?'cab':'nada';
+const GN={leg:'piernas (solo Unitree)',cin:'cintura',izq:'brazo izquierdo',der:'brazo derecho',cab:'cabeza',nada:'sin usar en el A5'};
+function info(i){
+  const g=grp(i);
+  if(NOM[i]){const v=(i>=15&&i<=19)?i-15:(i>=22&&i<=26)?i-17:null;return `${i}: ${NOM[i]}`+(v!==null?` (índice ${v} en el vector de 10)`:'')+(g==='cin'||g==='cab'||v!==null?', en rt/arm_sdk':'');}
+  return `${i}: ${GN[g]}`+(g==='leg'?'; en motion mode no los tocamos':'');
+}
+$('#strip').innerHTML=Array.from({length:35},(_,i)=>`<button type="button" class="g-${grp(i)}" data-i="${i}" aria-pressed="${i===18}" aria-label="${info(i)}">${i}</button>`).join('');
+$('#stripkey').innerHTML=Object.keys(GN).map(k=>`<span><i class="g-${k}" style="height:12px;width:12px"></i>${GN[k]}</span>`).join('');
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const x of $('#strip').children) x.setAttribute('aria-pressed',x===b);$('#stripread').textContent=info(+b.dataset.i);});
+
+/* ---------- resorte del motor ---------- */
+const M=9,KP0=40;
+function sag(scale,tau){const kp=KP0*scale,tf=tau?M:0;let lo=-1.5,hi=0;
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;const g=-kp*m+tf-M*Math.cos(m);if(g>0)lo=m;else hi=m;}return -(lo+hi)/2/R;}
+const pd=$('#pd'),pdc=$('#pdc');
+function drawPD(){
+  const sc=+$('#kp').value,tau=$('#tau').checked,err=sag(sc,tau);
+  $('#kpv').textContent=sc.toFixed(2);
+  const P=[70,70],L=230,a=err*R,hx=P[0]+L*Math.cos(a),hy=P[1]+L*Math.sin(a);
+  let g=`<rect x="30" y="30" width="40" height="120" rx="10" fill="var(--panel)" stroke="var(--uni)" stroke-width="2"/>`;
+  g+=`<line x1="${P[0]}" y1="${P[1]}" x2="${P[0]+L}" y2="${P[1]}" stroke="var(--ours)" stroke-width="3" stroke-dasharray="5 6"/>`;
+  g+=`<text x="${P[0]+L}" y="${P[1]-10}" text-anchor="end" style="fill:var(--ours)">pedido</text>`;
+  g+=`<line x1="${P[0]}" y1="${P[1]}" x2="${hx}" y2="${hy}" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/>`;
+  g+=`<circle cx="${P[0]}" cy="${P[1]}" r="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
+  g+=`<line x1="${hx}" y1="${hy+10}" x2="${hx}" y2="${Math.min(192,hy+52)}" stroke="var(--mute)" stroke-width="2" marker-end="url(#ah2)"/>`;
+  g+=`<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--mute)"/></marker></defs>`;
+  if(err>0.5) g+=`<path d="M${P[0]+120},${P[1]} A120,120 0 0 1 ${P[0]+120*Math.cos(a)},${P[1]+120*Math.sin(a)}" fill="none" stroke="${err>30?'var(--warn)':'var(--fb)'}" stroke-width="2"/><text x="${P[0]+128}" y="${P[1]+16+err*0.6}" style="fill:${err>30?'var(--warn)':'var(--fb)'};font-weight:700">${err.toFixed(0)}°</text>`;
+  pd.innerHTML=g;
+  $('#pdread').innerHTML=tau?`Con <code>tau</code> aplicado, el resorte no tiene que cargar con la gravedad: el brazo queda donde se pidió, con cualquier kp.`
+    :`Sin <code>tau</code>, con kp × ${sc.toFixed(2)} el brazo queda <b class="${err>30?'warn':''}">${err.toFixed(0)}° por debajo</b> estando quieto`+(err>30?': solo con eso el monitor ya haría PARADA.':'. Moviéndose, el atraso suma más.');
+  drawPDC(sc,err,tau);
+}
+function drawPDC(sc,err,tau){
+  const W=pdc.clientWidth,H=pdc.clientHeight; if(!W) return;
+  const ml=44,mr=16,mt=18,mb=38,x=v=>ml+(v-0.2)/0.8*(W-ml-mr),y=v=>mt+(1-v/50)*(H-mt-mb);
+  let g='';
+  for(const v of [0,10,20,30,40,50]) g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml-8}" y="${y(v)+4}" text-anchor="end" style="font-size:12px;fill:var(--mute)">${v}°</text>`;
+  for(const v of (W<420?[0.2,0.6,1]:[0.2,0.4,0.6,0.8,1])) g+=`<text x="${x(v)}" y="${H-mb+18}" text-anchor="middle" style="font-size:12px;fill:var(--mute)">${v.toFixed(1)}</text>`;
+  g+=`<text x="${W-mr}" y="${H-4}" text-anchor="end" style="font-size:12px;fill:var(--mute)">kp-escala</text>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(30)}" y2="${y(30)}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W-mr}" y="${y(30)-6}" text-anchor="end" style="font-size:12px;fill:var(--warn)">umbral del monitor</text>`;
+  const pts=[];for(let v=0.2;v<=1.0001;v+=0.02)pts.push(`${x(v).toFixed(1)},${y(sag(v,false)).toFixed(1)}`);
+  g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ours)" stroke-width="3"/>`;
+  g+=`<text x="${x(0.62)}" y="${y(sag(0.62,false))-10}" style="font-size:12px">sin tau</text><text x="${x(0.62)}" y="${y(0)-8}" style="font-size:12px;fill:var(--ours)">con tau</text>`;
+  g+=`<circle cx="${x(sc)}" cy="${y(err)}" r="6.5" fill="${tau?'var(--ours)':'var(--ink)'}" stroke="var(--bg)" stroke-width="2"/>`;
+  pdc.innerHTML=g;
+}
+$('#kp').addEventListener('input',drawPD);$('#tau').addEventListener('change',drawPD);
+const roPD=new ResizeObserver(drawPD); roPD.observe(pdc);
+
+/* ---------- mínimo jerk ---------- */
+const mj=$('#mj');
+function drawMJ(){
+  const W=mj.clientWidth,H=mj.clientHeight; if(!W) return;
+  const D=+$('#dq').value,v=+$('#vel').value,vd=v/R;
+  $('#dqv').textContent=D+'°';$('#velv').textContent=v.toFixed(2)+' rad/s';
+  const T=Math.max(0.5,1.875*D*R/v),pk=1.875*D/T;
+  const ml=48,mr=14,gap=34,h=(H-20-gap-30)/2,x=t=>ml+t/T*(W-ml-mr);
+  const y1=p=>12+(1-p/D)*h,y2=q=>12+h+gap+(1-q/(vd*1.08))*h;
+  let g=`<text x="${W-mr}" y="${y1(0)-8}" text-anchor="end" style="font-size:12px;fill:var(--mute)">posición</text><text x="${ml}" y="${12+h+gap-8}" style="font-size:12px;fill:var(--mute)">velocidad</text>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${y1(0)}" y2="${y1(0)}" stroke="var(--line)"/><line x1="${ml}" x2="${W-mr}" y1="${y1(D)}" y2="${y1(D)}" stroke="var(--line)"/>`;
+  g+=`<text x="${ml-8}" y="${y1(D)+4}" text-anchor="end" style="font-size:12px;fill:var(--mute)">${D}°</text><text x="${ml-8}" y="${y1(0)+4}" text-anchor="end" style="font-size:12px;fill:var(--mute)">0°</text>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${y2(0)}" y2="${y2(0)}" stroke="var(--line)"/>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${y2(vd)}" y2="${y2(vd)}" stroke="var(--warn)" stroke-dasharray="6 5"/><text x="${W-mr}" y="${y2(vd)-6}" text-anchor="end" style="font-size:12px;fill:var(--warn)">--vel ${vd.toFixed(0)}°/s</text>`;
+  const p1=[],p2=[];
+  for(let i=0;i<=80;i++){const u=i/80,s=10*u**3-15*u**4+6*u**5,ds=(30*u**2-60*u**3+30*u**4)/T;p1.push(`${x(u*T).toFixed(1)},${y1(s*D).toFixed(1)}`);p2.push(`${x(u*T).toFixed(1)},${y2(ds*D).toFixed(1)}`);}
+  g+=`<polyline points="${p1.join(' ')}" fill="none" stroke="var(--ours)" stroke-width="3"/><polyline points="${p2.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  g+=`<circle cx="${x(T/2)}" cy="${y2(pk)}" r="5" fill="var(--ink)"/>`;
+  for(const t of [0,T/2,T]) g+=`<text x="${x(t)}" y="${H-8}" text-anchor="${t===0?'start':t===T?'end':'middle'}" style="font-size:12px;fill:var(--mute)">${t.toFixed(1)} s</text>`;
+  mj.innerHTML=g;
+  $('#mjread').innerHTML=`T = 1,875 × ${(D*R).toFixed(2)} rad / ${v.toFixed(2)} = <b>${T.toFixed(1)} s</b>. La velocidad pico, a mitad de camino, es justo ${pk.toFixed(0)}°/s`+(T===0.5?' (duración mínima de 0,5 s: queda por debajo del límite).':'.');
+}
+$('#dq').addEventListener('input',drawMJ);$('#vel').addEventListener('input',drawMJ);
+const roMJ=new ResizeObserver(drawMJ); roMJ.observe(mj);
+
+/* ---------- corte de Wi-Fi ---------- */
+$('#cutbtn').addEventListener('click',e=>{
+  const on=$('#ops').classList.toggle('cut');
+  e.target.setAttribute('aria-pressed',on);
+  e.target.textContent=on?'Volver a conectar':'Cortar el Wi-Fi';
+  $('#linklab').textContent=on?'sin conexión':'ssh por Wi-Fi';
+  $('#opsread').innerHTML=on?'El ssh se cayó, pero <b>tmux sigue vivo en la Jetson</b>: el programa termina su secuencia o se detiene de forma segura. Al reconectar, <code>o2.sh log</code> o <code>o2.sh ver</code> muestran por dónde va. La parada física sigue siendo el control remoto.'
+    :'Con el Wi-Fi andando, <code>o2.sh pausa</code>, <code>continuar</code> y <code>parar</code> llegan como teclas con <code>tmux send-keys</code>, y el lanzador confirma en el log que el programa las recibió.';
+});
+
+/* ---------- copiar código ---------- */
+for(const p of document.querySelectorAll('pre')){
+  const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copiar';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.querySelector('code').textContent);b.textContent='Copiado';}catch(_){b.textContent='No se pudo copiar';}setTimeout(()=>b.textContent='Copiar',1600);});
+  p.prepend(b);
+}
+}
+</script>
+</body>
+</html>
