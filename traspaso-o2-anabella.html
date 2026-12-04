@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traspaso O2 Anabella</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Literata:opsz,wght@7..72,400;7..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work document: a handover so a colleague continues the tests without asking anything
+   IDEA a test-bench procedure sheet: each step with the robot's state, the command and what should happen
+   PICTURE the run order as one strip: read-only checks first, then tests that move, each tagged with the robot state
+   COLOUR white, ink, cobalt for "mueve motores", graphite for "solo lee", carmine for stop/danger
+   TYPE Archivo for headings and labels, Literata for reading, JetBrains Mono for commands
+   LAYOUT one reading column up to 860px; the strip full width under the title; on phone everything stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1217);
+--ink:light-dark(#11151c,#e6e9ef);
+--mute:light-dark(#566070,#9aa4b4);
+--line:light-dark(#d5dae2,#2b323d);
+--panel:light-dark(#f3f5f9,#171c25);
+--move:light-dark(#1d4ed8,#7aa0ff);
+--read:light-dark(#3a4350,#bcc4d0);
+--warn:light-dark(#c1121f,#ff6670)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3,th,.tag,.nav a,button,.step b{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:110%}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.12;letter-spacing:-.01em;font-weight:750;margin:44px 0 12px;text-wrap:balance}
+h3{font-size:18px;font-weight:700;margin:26px 0 6px}
+p,li{max-width:68ch}
+p{margin:0 0 14px}
+a{color:var(--move)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.col{max-width:860px;margin:0 auto}
+.lede{font-size:19px}
+.small{font-size:14px;color:var(--mute)}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px 18px;overflow-x:auto;padding:10px max(5vw,16px);font-size:14px;white-space:nowrap}
+.nav a{flex:none;color:var(--mute);text-decoration:none;font-weight:600;padding:4px 0}
+.nav a:hover,.nav a:focus-visible{color:var(--ink)}
+:focus-visible{outline:3px solid var(--move);outline-offset:2px}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,40%),1fr));gap:6px;margin:22px 0 8px;counter-reset:k}
+.strip a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-top:5px solid var(--read);border-radius:6px;padding:10px 12px 12px;background:var(--bg);font:15px/1.35 Archivo,Arial,sans-serif;counter-increment:k}
+.strip a::before{content:counter(k);font-weight:800;font-size:22px;display:block;line-height:1.1}
+.strip a.mv{border-top-color:var(--move)}
+.strip a:hover{border-color:var(--ink)}
+.strip small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.tag{display:inline-block;font-size:13px;font-weight:650;border-radius:4px;padding:1px 7px;vertical-align:3px;margin-left:6px;border:1px solid currentColor}
+.tag.mv{color:var(--move)}.tag.rd{color:var(--read)}.tag.st{color:var(--warn)}
+.step{border-top:2px solid var(--ink);padding-top:14px;margin-top:34px}
+.step h2{margin-top:0}
+.cmd{position:relative;margin:8px 0 14px}
+pre{margin:0;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 92px 12px 14px;font:14.5px/1.5 "JetBrains Mono",ui-monospace,monospace}
+.copy{position:absolute;top:7px;right:7px;font:600 13px Archivo,sans-serif;min-height:34px;padding:0 12px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.expect{border-left:4px solid var(--move);padding:4px 0 4px 14px;margin:6px 0 16px}
+.expect.rd{border-color:var(--read)}
+.expect b{font-family:Archivo,sans-serif;font-size:15px}
+.robot{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:15.5px;background:var(--panel);border-radius:6px;padding:12px 14px;margin:8px 0 14px}
+.robot dt{font:650 14px Archivo,sans-serif;color:var(--mute)}
+.robot dd{margin:0}
+.tw{overflow-x:auto;margin:8px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th{font-size:14px;text-align:left;border-bottom:2px solid var(--ink);padding:8px 12px 6px 0}
+td{border-bottom:1px solid var(--line);padding:9px 12px 9px 0;vertical-align:top}
+.rules li{margin-bottom:6px}
+.stop{background:color-mix(in srgb,var(--warn) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--bg));border-radius:6px;padding:12px 16px;margin:14px 0}
+.stop b{color:var(--warn);font-family:Archivo,sans-serif}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media (max-width:600px){body{font-size:16px}table{font-size:13.5px}.robot{grid-template-columns:minmax(0,1fr)}.robot dd{margin-bottom:6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td:first-child{font-weight:600}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="col">
+<h1>O2 brazos: cómo seguir desde las pruebas del 4/12</h1>
+<p class="lede">El motion mode ya funciona en el robot real, pero solo en el modo caminar (fsm 811). Quedan tres cosas abiertas: el robot levantó los brazos solo durante una PARADA, las 3 poses se cortaron por atraso y todavía no se probó en el real que los brazos se devuelvan solos si el programa muere. Este es el orden para seguir.</p>
+<p class="small">Para Anabella, de Bruno. Todo se lanza desde tu notebook, en la carpeta del repo. El programa corre en la Jetson dentro de tmux, así que si se corta el Wi-Fi no se pierde.</p>
+<nav class="strip" aria-label="Orden de las pruebas">
+  <a href="#repo">Bajar el repo<small>sin robot</small></a>
+  <a href="#jetson">Actualizar la Jetson<small>sin mover</small></a>
+  <a href="#incidente">Analizar el incidente<small>sin mover</small></a>
+  <a href="#lecturas">Revisar el robot<small>solo lee</small></a>
+  <a href="#p1" class="mv">Sostener sin mover<small>fsm 811</small></a>
+  <a href="#p2" class="mv">Codos 15°<small>fsm 811</small></a>
+  <a href="#p3" class="mv">Corte del programa<small>fsm 811</small></a>
+  <a href="#p4" class="mv">3 poses<small>fsm 811</small></a>
+</nav>
+<p class="small"><span class="tag rd" style="margin-left:0">gris</span> solo lee, no mueve nada. <span class="tag mv">azul</span> mueve los brazos.</p>
+</div>
+</header>
+
+<nav class="nav" aria-label="Secciones">
+  <a href="#reglas">Reglas</a><a href="#modos">Modos del robot</a><a href="#repo">Repo</a><a href="#incidente">Incidente</a><a href="#pruebas">Pruebas</a><a href="#problemas">Si algo sale mal</a><a href="#cierre">Al terminar</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<div class="col">
+
+<section id="reglas">
+<h2>Antes de tocar nada</h2>
+<ul class="rules">
+  <li><b>Nunca sola.</b> Siempre hay otra persona con el control remoto en la mano y sin otra tarea.</li>
+  <li><b>Un solo programa mandando motores.</b> Si alguien trabaja con el robot por cable, no se lanza nada que mueva.</li>
+  <li><b>Nadie usa la app de Unitree, ni le habla al robot, ni toca botones del control</b> salvo para frenar. Sospechamos que un gesto de Unitree causó el incidente del 4/12 y todavía no tenemos una protección en el programa.</li>
+  <li><b>Mover motores solo con <code>o2.sh iniciar</code></b>, nunca con un ssh directo.</li>
+  <li><b>Sin actualizar firmware.</b> En la Jetson no tocar el apt (no correr <code>apt --fix-broken install</code>), ni ROS, ni el <code>.bashrc</code>, ni <code>~/humanoide</code>, ni el entorno <code>teleimager</code>. Lo nuestro está en <code>~/o2</code>.</li>
+  <li><b>Batería:</b> el 4/12 bajó de 32 V a 29 V. Cargarla antes.</li>
+</ul>
+</section>
+
+<section id="modos">
+<h2>En qué estado tiene que estar el robot</h2>
+<p>Unitree solo aplica lo que mandamos por <code>rt/arm_sdk</code> en el <b>modo caminar (fsm 811)</b>, que se pone con el control remoto como siempre. En los otros estados lo ignora y el programa no mueve nada.</p>
+<div class="tw"><table class="stack">
+  <thead><tr><th>fsm</th><th>Estado</th><th>¿Obedece a nuestro programa?</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>Torque cero (flojo)</td><td>No. El programa se niega a arrancar</td></tr>
+    <tr><td>1</td><td>Damping (flojo, frena)</td><td>No. El programa se niega a arrancar</td></tr>
+    <tr><td>4</td><td>Stance (firme, quieto)</td><td>No. El programa avisa y los brazos no se mueven</td></tr>
+    <tr><td><b>811</b></td><td><b>Locomoción, modo caminar</b></td><td><b>Sí</b></td></tr>
+  </tbody>
+</table></div>
+<p><b>Dónde ponerlo:</b> colgado de la grúa, que es lo recomendado. El 4/12 Bruno probó las 3 poses con el robot parado en el piso. <b>En el piso, damping hace caer al robot:</b> usarlo solo si se está cayendo.</p>
+<p>No usar <code>o2.sh robot locomocion</code>: nunca se probó. El modo se cambia con el control.</p>
+</section>
+
+<section id="repo" class="step">
+<h2>Bajar el repo en tu notebook <span class="tag rd">sin robot</span></h2>
+<p>Es el GitHub de Bruno, que es público. El código de O2 está en la rama <code>claude/blissful-dirac-bd1tjo</code>. En la notebook solo hace falta el repo: <code>o2.sh</code> es un script de bash que manda órdenes por ssh, y todo lo de Python ya está instalado en la Jetson.</p>
+<p>Si no lo tenés clonado:</p>
+<div class="cmd"><pre><code>git clone -b claude/blissful-dirac-bd1tjo https://github.com/brunoide7/humanoider1.git ~/humanoider1</code></pre></div>
+<p>Si ya lo tenés, actualizalo:</p>
+<div class="cmd"><pre><code>cd ~/humanoider1 && git fetch origin && git checkout claude/blissful-dirac-bd1tjo && git pull</code></pre></div>
+<p>Todos los comandos de abajo se corren parada en esa carpeta:</p>
+<div class="cmd"><pre><code>cd ~/humanoider1</code></pre></div>
+<p class="small">Cada orden de <code>o2.sh</code> hace varias conexiones ssh. Si te pide la contraseña en cada una, cargá tu clave una sola vez con <code>ssh-copy-id unitree@192.168.123.164</code>.</p>
+</section>
+
+<section id="jetson" class="step">
+<h2>Actualizar la Jetson <span class="tag rd">sin mover</span></h2>
+<p>La Jetson ya tiene el entorno instalado. Lo último del repo (el análisis de movimientos que no pidió nuestro programa) puede no haber llegado. Primero cerrá la sesión vieja, si quedó:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh terminar</code></pre></div>
+<p>Después mandá el código:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/enviar_a_jetson.sh 192.168.123.164</code></pre></div>
+<div class="expect rd"><b>Qué se espera.</b> Termina con <code>OK:</code> y la lista de <code>~/o2</code>. Solo pisa los scripts: los resultados de las corridas anteriores quedan. No hace falta reinstalar.</div>
+</section>
+
+<section id="incidente" class="step">
+<h2>Analizar la última corrida, antes de cualquier prueba <span class="tag rd">sin mover</span></h2>
+<p>La última corrida guardada en la Jetson es la del 4/12: las 3 poses que terminaron en PARADA y el incidente de los brazos. <code>analizar</code> toma siempre la corrida más reciente, así que <b>hay que correrlo antes de lanzar otra prueba</b>.</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh analizar</code></pre></div>
+<div class="expect rd"><b>Qué mirar.</b>
+  <br>La tabla por articulación muestra cuál tuvo el mayor atraso: es la que hizo saltar la PARADA de 37°.
+  <br>La sección "Movimientos que NO pidió nuestro programa" dice si los brazos se movieron sin que nuestro programa lo pidiera. Si aparece el levantamiento de los brazos, el movimiento vino de afuera. Puede faltar el final porque el robot se apagó.</div>
+<p>Guardá la salida y preguntá en el equipo si durante esa prueba alguien tocó el control remoto, tenía la app de Unitree abierta o le habló al robot.</p>
+</section>
+
+<section id="lecturas" class="step">
+<h2>Revisar el robot sin mover nada <span class="tag rd">solo lee</span></h2>
+<p>Con el robot prendido y en el modo caminar, estas tres órdenes solo escuchan:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh robot</code></pre></div>
+<div class="expect rd"><b>Qué se espera.</b> Durante 15 s muestra el estado y los botones del control que llegan. Tiene que decir <code>811 = locomoción</code>. Si apretás un botón del control, aparece. Si no aparece nada, el control no está vinculado.</div>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh quien</code></pre></div>
+<div class="expect rd"><b>Qué se espera.</b> Para cada topic, qué programas lo escriben y lo leen. En <code>rt/arm_sdk</code> tienen que leer <code>r1_controller</code> y aparecer como escritor un <code>python3</code> de Unitree: es el servicio de gestos. Que aparezca es normal; lo que no queremos es que publique mientras probamos.</div>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh diagnostico</code></pre></div>
+<div class="expect rd"><b>Qué se espera.</b> Modo <code>'ai'</code>, fsm 811, brazos sostenidos y <b>nadie más publicando <code>rt/arm_sdk</code></b>. Si alguien publica con nuestro programa apagado, no seguir: es lo que sospechamos del incidente.</div>
+<p>Para ver los motores en vivo (temperaturas y errores) está <code>o2.sh motores</code>. Se sale con Ctrl+C.</p>
+</section>
+
+<section id="pruebas">
+<h2 style="margin-top:44px">Las pruebas que mueven, en este orden</h2>
+<p>Todas usan <code>o2.sh iniciar</code>. Pregunta las condiciones de seguridad: escribí <code>SI</code> y el lanzador le pasa también el <code>SI</code> al programa. Cuando aparece "Listo: el programa atiende órdenes", desde la notebook se puede usar:</p>
+<div class="tw"><table class="stack">
+  <thead><tr><th>Orden</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td><code>o2.sh pausa</code></td><td>Congela los brazos donde están (tecla <code>p</code>)</td></tr>
+    <tr><td><code>o2.sh continuar</code></td><td>Sigue desde donde quedó (tecla <code>c</code>)</td></tr>
+    <tr><td><code>o2.sh parar</code></td><td>PARADA: congela los brazos (tecla <code>x</code>). Después, <code>o2.sh enter</code></td></tr>
+    <tr><td><code>o2.sh enter</code></td><td>Después de una PARADA: los brazos vuelven despacio a la pose inicial y el programa se los devuelve a Unitree</td></tr>
+    <tr><td><code>o2.sh log</code></td><td>Las últimas líneas que imprimió</td></tr>
+    <tr><td><code>o2.sh ver</code></td><td>Mirar el programa en vivo. Para salir sin cortarlo: Ctrl+b y después d</td></tr>
+    <tr><td><code>o2.sh terminar</code></td><td>Cerrar la sesión cuando el programa ya terminó. Hace falta antes de la prueba siguiente</td></tr>
+  </tbody>
+</table></div>
+<p class="small">Para no escribir la ruta entera podés hacer <code>alias o2='bash ~/humanoider1/o2_brazos/jetson/o2.sh'</code>.</p>
+
+<div class="step" id="p1">
+<h2>Prueba 1. Controlar los brazos sin moverlos <span class="tag mv">mueve</span></h2>
+<dl class="robot"><dt>Robot</dt><dd>Colgado, modo caminar (811), alguien con el control remoto</dd><dt>Para qué</dt><dd>Confirmar que todo anda después del reinicio del 4/12</dd></dl>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh iniciar --motion --solo-sostener 10</code></pre></div>
+<div class="expect"><b>Qué se espera.</b> El programa sube su peso de 0 a 100 en 2 s, sostiene los brazos 10 s donde están y se los devuelve a Unitree. <b>Los brazos no se mueven en ningún momento.</b> En el log, el desvío máximo tiene que ser de pocos grados.</div>
+</div>
+
+<div class="step" id="p2">
+<h2>Prueba 2. Codos 15° <span class="tag mv">mueve</span></h2>
+<dl class="robot"><dt>Robot</dt><dd>Igual que la prueba 1</dd><dt>Para qué</dt><dd>Repetir el movimiento que ya salió bien el 4/12, antes de algo más grande</dd></dl>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh iniciar --motion --solo-sostener 10 --prueba-codo 15</code></pre></div>
+<div class="expect"><b>Qué se espera.</b> Los dos antebrazos bajan unos 15° (de unos 49° a 63°) en menos de 2 s, se quedan quietos 10 s, vuelven y el programa se los devuelve a Unitree sin saltos. El 4/12 dio: llegó en 1,6 s, con desvío de 0,5°.</div>
+<p class="small">Sentido del codo: 0° es el antebrazo hacia adelante. Positivo baja el antebrazo y lo estira; negativo lo sube.</p>
+</div>
+
+<div class="step" id="p3">
+<h2>Prueba 3. Que los brazos se devuelvan solos si el programa muere <span class="tag mv">mueve</span></h2>
+<dl class="robot"><dt>Robot</dt><dd>Igual que la prueba 1</dd><dt>Para qué</dt><dd>Probar en el real <code>sesion.sh</code>. Si el programa muere de golpe, Unitree no tiene timeout y deja los brazos congelados; <code>sesion.sh</code> tiene que devolvérselos solo. En sim anda; en el real nunca se probó</dd></dl>
+<p>Lanzá una prueba larga con los codos subidos:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh iniciar --motion --solo-sostener 30 --prueba-codo -15</code></pre></div>
+<p>Cuando los codos ya subieron y se están sosteniendo, matá el programa de golpe:</p>
+<div class="cmd"><pre><code>ssh unitree@192.168.123.164 'pkill -9 -f o2_brazos/alcanzar_poses.py'</code></pre></div>
+<p>Mirá qué pasó:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh log</code></pre></div>
+<div class="expect"><b>Qué se espera.</b> En el log: <code>El programa terminó mal (código 137): devolviendo los brazos a Unitree</code> y después <code>Listo: brazos en manos de Unitree</code>. Los antebrazos vuelven despacio, en unos 4 s, a la pose de Unitree.</div>
+<div class="stop"><b>Si los brazos quedan congelados</b> y en 10 s no vuelven: <code>bash o2_brazos/jetson/o2.sh soltar</code>. Si tampoco, el control remoto. Anotalo: quiere decir que <code>sesion.sh</code> no funciona en el real.</div>
+</div>
+
+<div class="step" id="p4">
+<h2>Prueba 4. Las 3 poses, buscando por qué se cortó <span class="tag mv">mueve</span></h2>
+<dl class="robot"><dt>Robot</dt><dd>Colgado, modo caminar (811), espacio libre adelante y a los costados (unos 0,5 m)</dd><dt>Para qué</dt><dd>El 4/12, con <code>--kp-escala 0.5</code>, saltó la PARADA "el brazo no sigue al objetivo (37° durante 1,5 s)" en la primera pose. Sospechamos que el robot ignora nuestra compensación de gravedad y que con la mitad de rigidez los hombros no levantan el brazo</dd></dl>
+<p><b>4a.</b> Con la rigidez oficial completa, despacio:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2 --kp-escala 1</code></pre></div>
+<div class="expect"><b>Qué se espera.</b> Los dos brazos van, en espejo, a <code>mesa_cerca</code> (manos adelante, a la altura de la cintura), <code>mesa_lejos</code> (más estirados) y <code>lateral</code> (abiertos hacia los costados). En cada una se quedan quietos 1,5 s. Al final vuelven a la pose inicial y el programa se los devuelve a Unitree. El resumen tiene que decir <code>6/6 llegaron</code>, con errores de unos 10 mm como en sim.</div>
+<p>En la primera pose probá la pausa: <code>o2.sh pausa</code> y después <code>o2.sh continuar</code>. Apenas termine:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh analizar</code></pre></div>
+<p><b>4b.</b> Si 4a llegó, repetí sin compensación de gravedad para saber si el robot la usa. Antes, <code>o2.sh terminar</code>:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh iniciar --motion --vel 0.2 --kp-escala 1 --sin-gravedad</code></pre></div>
+<div class="expect"><b>Cómo leerlo.</b> Si el error es parecido al de 4a, el robot ignora nuestro <code>tau</code>, que es la sospecha. Si es mucho mayor o hay TIMEOUT, el robot sí lo usa. En sim, sin gravedad el error sube de 10 a 150 mm. Puede saltar la PARADA: está bien, es un resultado.</div>
+<p>Correr también <code>o2.sh analizar</code> después de 4b.</p>
+<div class="stop"><b>Si los brazos se mueven solos</b> (como el 4/12) o hacen algo que no está en esta lista: <code>o2.sh parar</code> y, si no alcanza, el control remoto. Después, <code>o2.sh quien</code> para ver quién publicó.</div>
+</div>
+</section>
+
+<section id="problemas">
+<h2>Si algo sale mal</h2>
+<div class="tw"><table class="stack">
+  <thead><tr><th>Qué pasa</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>"El robot está flojo (torque cero o damping)"</td><td>Ponerlo en el modo caminar con el control y volver a lanzar</td></tr>
+    <tr><td>"En stance el robot ignoró arm_sdk"</td><td>Está en 4: pasarlo a 811 con el control</td></tr>
+    <tr><td>"El robot está en debug mode"</td><td>Reiniciar el robot</td></tr>
+    <tr><td>"Ya hay un programa corriendo"</td><td><code>o2.sh log</code>; si ya terminó, <code>o2.sh terminar</code></td></tr>
+    <tr><td>PARADA del monitor</td><td>El programa congela los brazos y espera. Mirá que el camino esté libre y <code>o2.sh enter</code>: vuelven despacio y se los devuelve a Unitree</td></tr>
+    <tr><td>Brazos congelados sin programa</td><td><code>o2.sh soltar</code></td></tr>
+    <tr><td>No llegan <code>pausa</code> ni <code>parar</code> (se cortó el Wi-Fi)</td><td>El control remoto. El programa sigue en la Jetson y termina solo</td></tr>
+    <tr><td>Cualquier duda con el robot moviéndose</td><td>El control remoto primero, preguntas después</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="cierre">
+<h2>Al terminar</h2>
+<p>Cerrá la sesión:</p>
+<div class="cmd"><pre><code>bash o2_brazos/jetson/o2.sh terminar</code></pre></div>
+<p>Los resultados quedan en la Jetson, en <code>~/o2/o2_brazos/resultados/</code>: una carpeta por corrida con <code>serie.csv</code>, <code>resultados.csv</code> y <code>resumen.md</code>. Para traerlos a tu notebook:</p>
+<div class="cmd"><pre><code>scp -r unitree@192.168.123.164:~/o2/o2_brazos/resultados ~/resultados_o2</code></pre></div>
+<p>Pasale a Bruno las carpetas nuevas, la salida de cada <code>o2.sh analizar</code> y, por prueba, qué hizo el robot. Con motion mode no hace falta reiniciar el robot al final.</p>
+<h3>Lo que sigue después, sin apuro</h3>
+<ul>
+  <li><code>--cintura liberar</code>: ver si Unitree sostiene la cintura cuando nosotros no la mandamos.</li>
+  <li>Robot parado con la soga de la grúa floja, después caminando con el joystick y los brazos quietos.</li>
+  <li>Que <code>alcanzar_poses.py</code> frene solo si aparece otro programa publicando en <code>rt/arm_sdk</code>. Lo hace Bruno.</li>
+</ul>
+<p class="small">La explicación completa de cómo funciona todo esto está en <code>o2_brazos/O2_brazos.md</code> y <code>o2_brazos/jetson/README.md</code> del repo.</p>
+</section>
+
+</div>
+</main>
+<footer class="band"><div class="col">Traspaso de O2 (brazos y torso), Unitree R1 EDU, CUDAR, UTN Córdoba. Estado del 4/12/2026.</div></footer>
+
+<script>
+{
+for(const pre of document.querySelectorAll('.cmd pre')){
+  const b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copiar';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pre.textContent.trim());b.textContent='Copiado';}catch(_){b.textContent='Seleccioná y copiá';}setTimeout(()=>{b.textContent='Copiar'},1600);});
+  pre.parentNode.appendChild(b);
+}
+}
+</script>
+</body>
+</html>
