@@ -20,6 +20,11 @@ Fases F0–F6 con hitos H0–H6 y criterios numéricos; háptica como pista para
 Grupos: Coordinación, G1 Simulación, G2 Teleoperación (camino crítico), G3 Percepción/AR/sensores, G4 Autonomía y voz, Escenografía.
 Autonomía: primera de "muy deseable", con botón si falla la voz. En el evento la PC con GPU solo teleopera; el gemelo va en visor liviano.
 
+## Estado actual (dic 2026)
+La presentación ya se hizo y salió bien. Ahora la línea es **IA propia en el robot, por gusto y de a poco**: ver `ia/README.md`, etapas 0–6, empezando por la percepción y la voz, que no mueven el robot.
+Hardware: Jetson Orin de 100 TOPS en el robot y una PC con RTX 5070 Ti (PyTorch cu128) para entrenar.
+
 ## Archivos
 - `Roadmap Humanoide R1 – CUDAR.docx` – roadmap exportado
+- `ia/` – IA propia: etapas y scripts (`ia/etapa0/` = diagnóstico de cámara, micrófono y parlante)
 - `resumen-proyecto.html`, `analisis-roadmap.html`, `sintesis-papers.html` – documentos de apoyo
